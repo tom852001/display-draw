@@ -32,9 +32,11 @@
     display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
   nav button span { font-size: 20px; line-height: 1.1; }
   nav button.on { color: var(--accent); }
-  input[type=text], input[type=time], textarea { width: 100%; background: var(--bg); color: var(--fg);
+  input[type=text], input[type=time], input[type=date], textarea { width: 100%; background: var(--bg); color: var(--fg);
     border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 10px 12px; font: inherit; }
   textarea { resize: none; min-height: 76px; }
+  input[type=date], input[type=time] { color-scheme: dark light; }
+  select.btn { appearance: none; -webkit-appearance: none; padding: 8px 14px; }
   .row { display: flex; gap: 8px; align-items: center; }
   .btn { border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer;
     background: rgba(127,127,127,.16); color: var(--fg); }
@@ -93,6 +95,13 @@
       <h2>Message</h2>
       <textarea id="msg" placeholder="Write something sweet… (emoji welcome)"></textarea>
     </div>
+    <div class="card">
+      <h2>⏳ Countdowns</h2>
+      <div id="cdList"></div>
+      <div class="row" style="margin-top:8px"><input type="text" id="cdTitle" placeholder="Trip to Paris ✈️" maxlength="40">
+        <input type="date" id="cdDate" style="width:150px"></div>
+      <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn primary" id="cdAdd">Add</button></div>
+    </div>
   </section>
 
   <!-- TO-DO -->
@@ -137,6 +146,14 @@
       <div class="grid" id="showGrid"></div>
     </div>
     <div class="card">
+      <h2>📚 Slideshow</h2>
+      <div class="grid" id="albumGrid"></div>
+      <div class="toggle" style="margin-top:10px"><span>Each photo</span>
+        <select id="speed" class="btn"><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">1 min</option></select></div>
+      <div class="toggle"><span>Shuffle</span><button class="switch" id="shuffle"></button></div>
+      <div class="muted">Tip: start a photo caption with #Name to put it in an album</div>
+    </div>
+    <div class="card">
       <h2>Brightness <span id="brVal"></span></h2>
       <input type="range" id="bright" min="5" max="100" step="5">
     </div>
@@ -156,6 +173,11 @@
     </div>
     <div class="card">
       <div class="toggle"><span>Hearts from the display to this phone</span><button class="switch" id="hearts"></button></div>
+    </div>
+    <div class="card">
+      <div class="toggle"><span>🔔 Sound (needs a speaker)</span><button class="switch" id="sound"></button></div>
+      <h2 style="margin-top:8px">Volume <span id="volVal"></span></h2>
+      <input type="range" id="volume" min="1" max="10" step="1">
     </div>
     <div class="card">
       <div class="toggle"><span>Install the latest version</span><button class="btn" id="update">Check</button></div>
@@ -185,7 +207,7 @@ function readState() {
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
   } catch (e) { return {}; }
 }
-const S = Object.assign({ v: 0, n: '', b: '', h: 1, u: 0, br: 78, o: [], f: [] }, readState());
+const S = Object.assign({ v: 0, n: '', b: '', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
 const tg = window.Telegram && Telegram.WebApp;
 
 // ---------------------------------------------------------------- pending actions (sent together)
@@ -282,6 +304,41 @@ document.getElementById('addTodo').onclick = () => {
 document.getElementById('newTodo').onkeydown = e => { if (e.key === 'Enter') document.getElementById('addTodo').click(); };
 renderTodos();
 
+// ---------------------------------------------------------------- countdowns
+const cdRemoved = new Set(), cdNew = [];
+function daysTo(dateStr) {
+  const t = new Date(dateStr + 'T12:00:00'), n = new Date(); n.setHours(12, 0, 0, 0);
+  return Math.round((t - n) / 86400000);
+}
+function renderCountdowns() {
+  const el = document.getElementById('cdList');
+  el.innerHTML = '';
+  const items = S.c.filter(c => !cdRemoved.has(c[0])).map(([id, t, d]) => ({ id, t, d })).concat(cdNew.map((x, i) => ({ id: 'n' + i, t: x[0], d: x[1], isNew: true })));
+  if (!items.length) el.innerHTML = '<div class="empty">No countdowns yet</div>';
+  items.sort((a, b) => a.d.localeCompare(b.d)).forEach(it => {
+    const days = daysTo(it.d);
+    const row = document.createElement('div'); row.className = 'todo';
+    row.innerHTML = '<div class="t"></div><div class="chip"></div><button class="btn" style="padding:4px 10px">✕</button>';
+    row.querySelector('.t').textContent = it.t; row.querySelector('.t').dir = 'auto';
+    row.querySelector('.chip').textContent = (it.isNew ? 'new · ' : '') + (days === 0 ? 'today!' : days === 1 ? 'tomorrow' : days < 0 ? 'passed' : days + ' days');
+    row.querySelector('button').onclick = e => {
+      e.stopPropagation();
+      if (it.isNew) { const i = +it.id.slice(1); unqueue(a => a[0] === 'cd_add' && a[1] === it.t); cdNew.splice(i, 1); }
+      else { cdRemoved.add(it.id); queue(['cd_del', it.id], 'countdown'); }
+      renderCountdowns();
+    };
+    el.appendChild(row);
+  });
+}
+document.getElementById('cdAdd').onclick = () => {
+  const t = document.getElementById('cdTitle').value.trim(), d = document.getElementById('cdDate').value;
+  if (!t || !d) return;
+  cdNew.push([t, d]); queue(['cd_add', t, d], 'countdown');
+  document.getElementById('cdTitle').value = ''; document.getElementById('cdDate').value = '';
+  renderCountdowns();
+};
+renderCountdowns();
+
 // ---------------------------------------------------------------- display
 const SHOW = [['home', '🏠 Home'], ['todo', '📝 To-do'], ['msgs', '💬 Messages'], ['photos', '🖼 Photos'], ['video', '🎬 Videos'], ['love', '💗 Hearts']];
 const grid = document.getElementById('showGrid');
@@ -299,6 +356,29 @@ const br = document.getElementById('bright');
 br.value = S.br || 78; document.getElementById('brVal').textContent = br.value + '%';
 br.oninput = () => { document.getElementById('brVal').textContent = br.value + '%'; unqueue(a => a[0] === 'bright'); queue(['bright', +br.value], 'brightness'); };
 
+const albumGrid = document.getElementById('albumGrid');
+[['', '🖼 All photos', null]].concat(S.al.map(([slug, name, n]) => [slug, (slug === 'favourites' ? '⭐ Favourites' : name), n])).forEach(([slug, label, n]) => {
+  const b = document.createElement('button'); b.className = 'btn';
+  b.textContent = label + (n != null ? ` (${n})` : '');
+  b.onclick = () => {
+    const on = b.classList.contains('on');
+    albumGrid.querySelectorAll('.btn').forEach(x => x.classList.remove('on'));
+    unqueue(a => a[0] === 'slides');
+    if (!on) { b.classList.add('on'); queue(['slides', slug], 'slideshow'); }
+  };
+  albumGrid.appendChild(b);
+});
+const speedEl = document.getElementById('speed');
+speedEl.value = [5, 10, 20, 30, 60].includes(S.ss) ? String(S.ss) : '10';
+let shuffleOn = !!S.sh;
+const shEl = document.getElementById('shuffle'); shEl.classList.toggle('on', shuffleOn);
+function slideOpt() {
+  unqueue(a => a[0] === 'slideopt');
+  if (+speedEl.value !== S.ss || shuffleOn !== !!S.sh) queue(['slideopt', +speedEl.value, shuffleOn ? 1 : 0], 'slideshow');
+}
+speedEl.onchange = slideOpt;
+shEl.onclick = () => { shuffleOn = !shuffleOn; shEl.classList.toggle('on', shuffleOn); slideOpt(); };
+
 // ---------------------------------------------------------------- settings
 document.getElementById('ver').textContent = S.v ? `Display version v${S.v}` : '';
 const nameEl = document.getElementById('name'); nameEl.value = S.n || ''; nameEl.oninput = refreshPending;
@@ -310,6 +390,16 @@ hs.onclick = () => { heartsOn = !heartsOn; hs.classList.toggle('on', heartsOn); 
 function settingsChanged() {
   return (nameEl.value.trim() !== (S.n || '') ? 1 : 0) + (bootEl.value.trim() !== (S.b || '') ? 1 : 0) + (heartsOn !== !!S.h ? 1 : 0);
 }
+let soundOn = !!S.so;
+const soEl = document.getElementById('sound'), volEl = document.getElementById('volume');
+soEl.classList.toggle('on', soundOn);
+volEl.value = S.vo || 5; document.getElementById('volVal').textContent = volEl.value + '/10';
+function soundOpt() {
+  unqueue(a => a[0] === 'sound');
+  if (soundOn !== !!S.so || +volEl.value !== S.vo) queue(['sound', soundOn ? 1 : 0, +volEl.value], 'sound');
+}
+soEl.onclick = () => { soundOn = !soundOn; soEl.classList.toggle('on', soundOn); soundOpt(); };
+volEl.oninput = () => { document.getElementById('volVal').textContent = volEl.value + '/10'; soundOpt(); };
 const upd = document.getElementById('update');
 upd.onclick = () => {
   const on = upd.classList.toggle('on');
