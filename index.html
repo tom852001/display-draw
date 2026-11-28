@@ -115,10 +115,12 @@
     <div class="card" id="todoList"></div>
     <div class="card">
       <h2>Add</h2>
-      <div class="row"><input type="text" id="newTodo" placeholder="Buy flowers" maxlength="90">
+      <input type="text" id="newTodo" placeholder="Buy flowers" maxlength="90">
+      <div class="row" style="margin-top:8px">
+        <input type="date" id="newDate" style="flex:1" title="Reminder date (optional)">
         <input type="time" id="newTime" style="width:118px" title="Reminder time (optional)"></div>
       <div class="row" style="margin-top:8px;justify-content:space-between">
-        <span class="muted">Time is optional - it pops up as a reminder</span>
+        <span class="muted">Date/time optional - a reminder pops up on the screen</span>
         <button class="btn primary" id="addTodo">Add</button></div>
     </div>
     <div class="card"><h2>Recently finished</h2><div id="histList"></div></div>
@@ -325,9 +327,11 @@ document.getElementById('addTodo').onclick = () => {
   const t = document.getElementById('newTodo').value.trim();
   if (!t) return;
   const time = document.getElementById('newTime').value;
-  added.push([t, time]);
-  queue(['add', t, time], 'add');
-  document.getElementById('newTodo').value = ''; document.getElementById('newTime').value = '';
+  const date = document.getElementById('newDate').value;          // YYYY-MM-DD or ""
+  const label = (date ? date.slice(8, 10) + '/' + date.slice(5, 7) + ' ' : '') + time;
+  added.push([t, label.trim()]);
+  queue(['add', t, time, date], 'add');
+  document.getElementById('newTodo').value = ''; document.getElementById('newTime').value = ''; document.getElementById('newDate').value = '';
   renderTodos();
 };
 document.getElementById('newTodo').onkeydown = e => { if (e.key === 'Enter') document.getElementById('addTodo').click(); };
