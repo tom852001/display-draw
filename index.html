@@ -54,6 +54,10 @@
   .todo.done .box { background: var(--green); border-color: var(--green); color: #fff; }
   .todo.done .t { text-decoration: line-through; color: var(--muted); }
   .todo .t { flex: 1; }
+  .del { background: none; border: 0; font-size: 17px; padding: 2px 4px; cursor: pointer; opacity: .55; }
+  .todo.deleted .t, .hist.deleted span:first-child { text-decoration: line-through; color: var(--pink); }
+  .todo.deleted .del, .hist.deleted .del { opacity: 1; }
+  .hist { align-items: center; }
   .chip { font-size: 12px; color: var(--muted); }
   .chip.new { color: var(--accent); }
   .empty { color: var(--muted); padding: 6px 2px; }
@@ -107,7 +111,7 @@
   <!-- TO-DO -->
   <section class="tab" id="t-todo">
     <h1>📝 To-do</h1>
-    <div class="sub">Tap to tick off · add new ones below</div>
+    <div class="sub">Tap to tick off · 🗑 to delete · add new ones below</div>
     <div class="card" id="todoList"></div>
     <div class="card">
       <h2>Add</h2>
@@ -266,6 +270,16 @@ msgEl.oninput = refreshPending;
 
 // ---------------------------------------------------------------- to-do
 const doneIds = new Set();
+const delIds = new Set();
+function toggleDelete(id) {
+  if (delIds.has(id)) { delIds.delete(id); unqueue(a => a[0] === 'del' && a[1] === id); }
+  else {
+    delIds.add(id); queue(['del', id], 'delete');
+    if (doneIds.has(id)) { doneIds.delete(id); unqueue(a => a[0] === 'done' && a[1] === id); }
+  }
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  renderTodos();
+}
 const added = [];
 function renderTodos() {
   const el = document.getElementById('todoList');
@@ -275,11 +289,18 @@ function renderTodos() {
   items.forEach(it => {
     const row = document.createElement('div');
     const done = doneIds.has(it.id);
-    row.className = 'todo' + (done ? ' done' : '');
-    row.innerHTML = `<div class="box">${done ? '✓' : ''}</div><div class="t"></div><div class="chip ${it.isNew ? 'new' : ''}">${it.isNew ? 'new' : ''}${it.due ? ' ⏰ ' + it.due : ''}</div>`;
+    const gone = delIds.has(it.id);
+    row.className = 'todo' + (done ? ' done' : '') + (gone ? ' deleted' : '');
+    row.innerHTML = `<div class="box">${done ? '✓' : ''}</div><div class="t"></div><div class="chip ${it.isNew ? 'new' : ''}">${it.isNew ? 'new' : ''}${it.due ? ' ⏰ ' + it.due : ''}</div><button class="del" title="Delete">🗑</button>`;
+    row.querySelector('.del').onclick = e => {
+      e.stopPropagation();
+      if (it.isNew) { const i = +it.id.slice(1); added.splice(i, 1); unqueue(a => a[0] === 'add' && a[1] === it.t); renderTodos(); return; }
+      toggleDelete(it.id);
+    };
     row.querySelector('.t').textContent = it.t;
     row.querySelector('.t').dir = 'auto';          // Hebrew items read right-to-left
     row.onclick = () => {
+      if (delIds.has(it.id)) return;              // marked for deletion: use 🗑 to undo
       if (it.isNew) { const i = +it.id.slice(1); added.splice(i, 1); unqueue(a => a[0] === 'add' && a[1] === it.t); renderTodos(); return; }
       if (doneIds.has(it.id)) { doneIds.delete(it.id); unqueue(a => a[0] === 'done' && a[1] === it.id); }
       else { doneIds.add(it.id); queue(['done', it.id], 'done'); }
@@ -290,7 +311,15 @@ function renderTodos() {
   });
   const h = document.getElementById('histList');
   h.innerHTML = S.f.length ? '' : '<div class="empty">Nothing finished yet</div>';
-  S.f.forEach(([t, when]) => { const r = document.createElement('div'); r.className = 'hist'; r.innerHTML = '<span></span><span></span>'; r.children[0].textContent = '✓ ' + t; r.children[1].textContent = when; h.appendChild(r); });
+  S.f.forEach(([t, when, id]) => {
+    const r = document.createElement('div');
+    r.className = 'hist' + (delIds.has(id) ? ' deleted' : '');
+    r.innerHTML = '<span></span><span></span>' + (id ? '<button class="del" title="Delete">🗑</button>' : '');
+    r.children[0].textContent = '✓ ' + t; r.children[0].dir = 'auto';
+    r.children[1].textContent = when;
+    if (id) r.querySelector('.del').onclick = () => toggleDelete(id);
+    h.appendChild(r);
+  });
 }
 document.getElementById('addTodo').onclick = () => {
   const t = document.getElementById('newTodo').value.trim();
