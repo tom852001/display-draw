@@ -1,1 +1,1 @@
-{"version": 7, "bin": "firmware/firmware-7.bin", "size": 1608736, "notes": "To-do list with history, love boot screen, smoother hearts, calendar hidden"}
+{"version": 8, "bin": "firmware/firmware-8.bin", "size": 1618272, "sha256": "c56692e8d0db41dacaaf3576d5b78ae6fa68d910dbffc5788012ea4f85253cee", "sig": "MEUCIQDe3Ruwlv/MrDeBpYjtNy5WhDBEsRnPgFsu8aQdL4KNZQIgUqGxDEhHpUWd1xaEnUIZp+JuR8roAH8q8+LiREQeoOU=", "notes": "Security: verified TLS, signed updates"}
