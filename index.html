@@ -29,12 +29,12 @@
   .tab.on { display: block; }
   nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px;
     background: #fff; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 2px solid var(--pill); }
-  nav button { width: 58px; height: 46px; border: 0; border-radius: 14px; background: var(--pill); color: var(--accent);
+  nav button { width: 52px; height: 46px; border: 0; border-radius: 14px; background: var(--pill); color: var(--accent);
     display: grid; place-items: center; cursor: pointer; padding: 0; }
   nav button svg { width: 24px; height: 24px; }
   nav button.on { background: var(--navy); color: #fff; --bgc: #0B2540; }
-  nav button.love { background: var(--pink); color: #fff; }
-  nav button.love.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pink); }
+  nav button.love { color: var(--pink); }
+  nav button.love.on { background: var(--pink); color: #fff; }
   input[type=text], input[type=time], input[type=date], textarea { width: 100%; background: #fff; color: var(--fg);
     border: 2px solid var(--band); border-radius: 12px; padding: 10px 12px; font: inherit; outline: none; }
   input:focus, textarea:focus { border-color: var(--check); }
@@ -48,11 +48,31 @@
   .btn.on { background: var(--navy); color: #fff; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .grid .btn { padding: 12px 6px; font-size: 13px; }
-  .love { display: grid; place-items: center; padding: 22px 0 14px; }
-  .heart { width: 128px; height: 128px; border-radius: 40px; border: 0; background: var(--pink); color: #fff; display: grid; place-items: center;
-    box-shadow: 0 10px 28px rgba(226,85,127,.35); cursor: pointer; transition: transform .15s; }
-  .heart svg { width: 64px; height: 64px; }
-  .heart.sent { transform: scale(.92); background: var(--navy); box-shadow: 0 10px 28px rgba(11,37,64,.3); }
+  /* send-hearts card */
+  .heartcard { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; color: var(--fg);
+    background: var(--pinkbg); border: 2px solid #FFD0DE; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; cursor: pointer;
+    transition: transform .12s, background .15s; }
+  .heartcard:active { transform: scale(.98); }
+  .heartcard .hi { width: 52px; height: 52px; border-radius: 16px; background: var(--pink); color: #fff; display: grid; place-items: center; flex: none; }
+  .heartcard .hi svg { width: 28px; height: 28px; }
+  .heartcard b { display: block; font-size: 16px; }
+  .heartcard .muted { margin-top: 1px; }
+  .heartcard .tick { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #FFB3C8; flex: none; display: grid; place-items: center; color: #fff; }
+  .heartcard .tick svg { width: 16px; height: 16px; opacity: 0; }
+  .heartcard.sent { background: #fff; border-color: var(--pink); }
+  .heartcard.sent .tick { background: var(--pink); border-color: var(--pink); }
+  .heartcard.sent .tick svg { opacity: 1; }
+  /* date / time pickers: our own look over the phone's native picker */
+  .pick { position: relative; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; flex: 1; min-width: 0;
+    background: #fff; border: 2px solid var(--band); border-radius: 12px; color: var(--muted); font-weight: 600; cursor: pointer; overflow: hidden; }
+  .pick svg { width: 19px; height: 19px; flex: none; color: var(--accent); }
+  .pick .pv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick.set { color: var(--fg); border-color: var(--check); background: #F5FBFF; }
+  .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; }
+  .pick.time { flex: 0 0 120px; }
+  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .quick button { border: 0; border-radius: 10px; background: var(--pill); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 11px; cursor: pointer; }
+  .quick button.on { background: var(--navy); color: #fff; }
   .todo { display: flex; align-items: center; gap: 10px; padding: 6px 6px; margin-bottom: 6px; border: 2px solid var(--band); border-radius: 14px; cursor: pointer; min-height: 50px; }
   .todo:last-child { margin-bottom: 0; }
   #todoList { border: 0; padding: 0; }
@@ -98,14 +118,32 @@
   <!-- LOVE -->
   <section class="tab on" id="t-love">
     <div class="band"><div><h1>Love</h1><div class="sub" id="status">Smart Display</div></div></div>
-    <div class="card love">
-      <button class="heart" id="heart" aria-label="Send hearts"><svg viewBox="0 0 20 20"><path d="M10 17s-7-4.4-7-9.2A3.7 3.7 0 0 1 10 5.9a3.7 3.7 0 0 1 7 1.9C17 12.6 10 17 10 17z" fill="currentColor"/></svg></button>
-      <div class="muted" style="margin-top:12px" id="heartHint">Tap to send floating hearts</div>
+    <button class="heartcard" id="heart" aria-label="Send hearts"><span class="hi"><svg viewBox="0 0 20 20"><path d="M10 17s-7-4.4-7-9.2A3.7 3.7 0 0 1 10 5.9a3.7 3.7 0 0 1 7 1.9C17 12.6 10 17 10 17z" fill="currentColor"/></svg></span>
+      <span><b>Send hearts</b><span class="muted" id="heartHint">Floating hearts on her display</span></span>
+      <span class="tick"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    <div class="card">
+      <h2>Message</h2>
+      <textarea id="msg" placeholder="Write something sweet… (emoji welcome)" dir="auto"></textarea>
     </div>
     <div class="card">
       <h2>Good-morning note</h2>
       <textarea id="mnote" maxlength="200" placeholder="Good morning beautiful ☀️ Have an amazing day…" dir="auto"></textarea>
-      <div class="muted" style="margin-top:6px">Waits on the display and greets her tomorrow morning, with the weather, her to-dos and a photo from this day.</div>
+      <div class="muted" style="margin-top:6px">Greets her tomorrow morning with the weather, her to-dos and a photo from this day.</div>
+    </div>
+  </section>
+
+  <!-- PLANS -->
+  <section class="tab" id="t-plan">
+    <div class="band"><div><h1>Plans</h1><div class="sub">Surprises that arrive later</div></div></div>
+    <div class="card">
+      <h2>Scheduled message</h2>
+      <div id="schedList"></div>
+      <textarea id="schedText" maxlength="400" dir="auto" placeholder="Happy birthday my love 🎂"></textarea>
+      <div class="quick" id="schedQuick"><button data-d="0">Today</button><button data-d="1">Tomorrow</button><button data-d="7">In a week</button></div>
+      <div class="row" style="margin-top:8px"><label class="pick"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="pv" data-ph="Date">Date</span><input type="date" id="schedDate"></label><label class="pick" style="flex:0 0 120px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 6.2V10l2.6 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="pv" data-ph="Time">Time</span><input type="time" id="schedTime"></label></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="muted">Pops up on the display at that time</span>
+        <button class="btn primary" id="schedAdd">Schedule</button></div>
     </div>
     <div class="card">
       <h2>Love jar <span class="chip" id="jarCount"></span></h2>
@@ -115,25 +153,10 @@
         <button class="btn primary" id="jarAdd">Add to jar</button></div>
     </div>
     <div class="card">
-      <h2>Scheduled message</h2>
-      <div id="schedList"></div>
-      <textarea id="schedText" maxlength="400" dir="auto" placeholder="Happy birthday my love 🎂"></textarea>
-      <div class="row" style="margin-top:8px">
-        <input type="date" id="schedDate" style="flex:1"><input type="time" id="schedTime" style="width:118px"></div>
-      <div class="row" style="margin-top:8px;justify-content:space-between">
-        <span class="muted">Appears on the display at that time</span>
-        <button class="btn primary" id="schedAdd">Schedule</button></div>
-    </div>
-    <div class="card">
-      <h2>Message</h2>
-      <textarea id="msg" placeholder="Write something sweet… (emoji welcome)"></textarea>
-    </div>
-    <div class="card">
       <h2>Countdowns</h2>
       <div id="cdList"></div>
-      <div class="row" style="margin-top:8px"><input type="text" id="cdTitle" placeholder="Trip to Paris ✈️" maxlength="40">
-        <input type="date" id="cdDate" style="width:150px"></div>
-      <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn primary" id="cdAdd">Add</button></div>
+      <input type="text" id="cdTitle" placeholder="Trip to Paris ✈️" maxlength="40" dir="auto" style="margin-top:8px">
+      <div class="row" style="margin-top:8px"><label class="pick"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="pv" data-ph="Pick the date">Pick the date</span><input type="date" id="cdDate"></label><button class="btn primary" id="cdAdd" style="flex:none">Add</button></div>
     </div>
   </section>
 
@@ -144,11 +167,10 @@
     <div class="card">
       <h2>Add</h2>
       <input type="text" id="newTodo" placeholder="Buy flowers" maxlength="90">
-      <div class="row" style="margin-top:8px">
-        <input type="date" id="newDate" style="flex:1" title="Reminder date (optional)">
-        <input type="time" id="newTime" style="width:118px" title="Reminder time (optional)"></div>
-      <div class="row" style="margin-top:8px;justify-content:space-between">
-        <span class="muted">Date/time optional - a reminder pops up on the screen</span>
+      <div class="quick" id="todoQuick"><button data-d="0">Today</button><button data-d="1">Tomorrow</button><button data-t="09:00">09:00</button><button data-t="18:00">18:00</button></div>
+      <div class="row" style="margin-top:8px"><label class="pick"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="pv" data-ph="Date">Date</span><input type="date" id="newDate"></label><label class="pick" style="flex:0 0 120px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 6.2V10l2.6 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="pv" data-ph="Time">Time</span><input type="time" id="newTime"></label></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="muted">Optional - with a time, a reminder pops up</span>
         <button class="btn primary" id="addTodo">Add</button></div>
     </div>
     <div class="card"><h2>Recently finished</h2><div id="histList"></div></div>
@@ -237,6 +259,7 @@
 
 <nav id="nav">
   <button data-t="love" class="love on" aria-label="Love"><svg viewBox="0 0 20 20"><path d="M10 17s-7-4.4-7-9.2A3.7 3.7 0 0 1 10 5.9a3.7 3.7 0 0 1 7 1.9C17 12.6 10 17 10 17z" fill="currentColor"/></svg></button>
+  <button data-t="plan" aria-label="Plans"><svg viewBox="0 0 20 20"><rect x="3" y="8" width="14" height="9" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 5.5h15v3h-15zM10 5.5V17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 5.5C8.5 2.5 5.5 3 6.5 5.5M10 5.5c1.5-3 4.5-2.5 3.5 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   <button data-t="todo" aria-label="To-do"><svg viewBox="0 0 20 20"><path d="M3 5.5l1.8 1.8L8 4M10.5 6h6.5M3 13l1.8 1.8L8 11.5M10.5 13.5h6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button data-t="draw" aria-label="Draw"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8.5-8.5a2.1 2.1 0 0 1 3 3L8 15z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5l3 3" stroke="currentColor" stroke-width="1.8"/></svg></button>
   <button data-t="disp" aria-label="Display"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 14.5l4-4 3 3 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13.3" cy="7.7" r="1.4" fill="currentColor"/></svg></button>
@@ -311,8 +334,8 @@ statusEl.textContent = S.v ? `Display v${S.v} · ${S.o.length} to-do · ${S.u} u
 const heartBtn = document.getElementById('heart');
 heartBtn.onclick = () => {
   const on = actions.some(a => a[0] === 'love');
-  if (on) { unqueue(a => a[0] === 'love'); heartBtn.classList.remove('sent'); document.getElementById('heartHint').textContent = 'Tap to send floating hearts'; }
-  else { queue(['love'], 'hearts'); heartBtn.classList.add('sent'); document.getElementById('heartHint').textContent = 'Hearts ready - tap Send'; }
+  if (on) { unqueue(a => a[0] === 'love'); heartBtn.classList.remove('sent'); document.getElementById('heartHint').textContent = 'Floating hearts on her display'; }
+  else { queue(['love'], 'hearts'); heartBtn.classList.add('sent'); document.getElementById('heartHint').textContent = 'Ready - tap Send below'; }
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 };
 const msgEl = document.getElementById('msg');
@@ -628,6 +651,37 @@ redraw(); drawUi();
   sel.value = cur;
   sel.onchange = () => { unqueue(a => a[0] === 'home_album'); if (sel.value !== cur) queue(['home_album', sel.value], 'home photo'); };
 })();
+
+// ---------------------------------------------------------------- date / time pickers
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function niceDate(v) {
+  const d = new Date(v + 'T12:00'), t = new Date(); t.setHours(12, 0, 0, 0);
+  const diff = Math.round((d - t) / 864e5);
+  const base = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== t.getFullYear() ? ' ' + d.getFullYear() : '');
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : base;
+}
+function syncPickers() {
+  document.querySelectorAll('.pick').forEach(l => {
+    const i = l.querySelector('input'), pv = l.querySelector('.pv');
+    const txt = !i.value ? pv.dataset.ph : i.type === 'date' ? niceDate(i.value) : i.value;
+    if (pv.textContent !== txt) pv.textContent = txt;
+    l.classList.toggle('set', !!i.value);
+  });
+}
+document.querySelectorAll('.pick input').forEach(i => { i.addEventListener('input', syncPickers); i.addEventListener('change', syncPickers); });
+setInterval(syncPickers, 500);            // also catches fields cleared by code after "Add"
+function quickChips(boxId, dateId, timeId) {
+  document.querySelectorAll('#' + boxId + ' button').forEach(b => b.onclick = () => {
+    if (b.dataset.d !== undefined) { const d = new Date(); d.setDate(d.getDate() + +b.dataset.d); document.getElementById(dateId).value = ymd(d); }
+    if (b.dataset.t) { document.getElementById(timeId).value = b.dataset.t; if (!document.getElementById(dateId).value) document.getElementById(dateId).value = ymd(new Date()); }
+    syncPickers();
+  });
+}
+quickChips('todoQuick', 'newDate', 'newTime');
+quickChips('schedQuick', 'schedDate', 'schedTime');
+document.getElementById('cdDate').min = ymd(new Date());
+syncPickers();
 
 // ---------------------------------------------------------------- Spotify
 // Sign-in with PKCE: no client secret exists anywhere. The display gets a refresh token + the Client ID and
