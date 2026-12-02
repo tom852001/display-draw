@@ -108,6 +108,23 @@
       <div class="muted" style="margin-top:6px">Waits on the display and greets her tomorrow morning, with the weather, her to-dos and a photo from this day.</div>
     </div>
     <div class="card">
+      <h2>Love jar <span class="chip" id="jarCount"></span></h2>
+      <textarea id="jarText" maxlength="2000" dir="auto" placeholder="One note per line - one pops up every day at noon&#10;I love your laugh&#10;You make every day better"></textarea>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <button class="btn" id="jarClear">Empty jar</button>
+        <button class="btn primary" id="jarAdd">Add to jar</button></div>
+    </div>
+    <div class="card">
+      <h2>Scheduled message</h2>
+      <div id="schedList"></div>
+      <textarea id="schedText" maxlength="400" dir="auto" placeholder="Happy birthday my love 🎂"></textarea>
+      <div class="row" style="margin-top:8px">
+        <input type="date" id="schedDate" style="flex:1"><input type="time" id="schedTime" style="width:118px"></div>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <span class="muted">Appears on the display at that time</span>
+        <button class="btn primary" id="schedAdd">Schedule</button></div>
+    </div>
+    <div class="card">
       <h2>Message</h2>
       <textarea id="msg" placeholder="Write something sweet… (emoji welcome)"></textarea>
     </div>
@@ -221,7 +238,7 @@ function readState() {
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
   } catch (e) { return {}; }
 }
-const S = Object.assign({ v: 0, n: '', b: '', mn: '', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
+const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
 const tg = window.Telegram && Telegram.WebApp;
 
 // ---------------------------------------------------------------- pending actions (sent together)
@@ -385,6 +402,64 @@ document.getElementById('cdAdd').onclick = () => {
   renderCountdowns();
 };
 renderCountdowns();
+
+// ---------------------------------------------------------------- love jar
+let jarAdded = 0, jarCleared = false;
+function renderJar() {
+  const n = (jarCleared ? 0 : S.jc) + jarAdded;
+  document.getElementById('jarCount').textContent = '· ' + n + (n === 1 ? ' note' : ' notes') + (jarAdded ? ' (' + jarAdded + ' new)' : '');
+}
+document.getElementById('jarAdd').onclick = () => {
+  const el = document.getElementById('jarText');
+  const notes = el.value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!notes.length) return;
+  for (let i = 0; i < notes.length; i += 10) queue(['jar'].concat(notes.slice(i, i + 10)), 'love jar');
+  jarAdded += notes.length; el.value = ''; renderJar();
+};
+const jarClearBtn = document.getElementById('jarClear');
+jarClearBtn.onclick = () => {
+  jarCleared = !jarCleared;
+  jarClearBtn.classList.toggle('on', jarCleared);
+  jarClearBtn.textContent = jarCleared ? 'Will empty ✓' : 'Empty jar';
+  if (jarCleared) { unqueue(a => a[0] === 'jar'); jarAdded = 0; actions.unshift(['jar_clear']); labels.unshift('love jar'); refreshPending(); }
+  else unqueue(a => a[0] === 'jar_clear');
+  renderJar();
+};
+renderJar();
+
+// ---------------------------------------------------------------- scheduled messages
+const schedGone = new Set(), schedNew = [];
+function renderSched() {
+  const el = document.getElementById('schedList');
+  el.innerHTML = '';
+  const items = S.sm.filter(x => !schedGone.has(x[0])).map(([id, when, t]) => ({ id, when, t }))
+    .concat(schedNew.map((x, i) => ({ i, when: x[1], t: x[0], isNew: true })));
+  items.forEach(it => {
+    const row = document.createElement('div'); row.className = 'todo';
+    row.innerHTML = '<div class="t"></div><div class="chip"></div><button class="del" title="Remove">' + TRASH + '</button>';
+    row.querySelector('.t').textContent = it.t; row.querySelector('.t').dir = 'auto';
+    row.querySelector('.chip').textContent = (it.isNew ? 'new · ' : '') + '⏰ ' + it.when;
+    row.querySelector('.del').onclick = e => {
+      e.stopPropagation();
+      if (it.isNew) { unqueue(a => a[0] === 'sched' && a[1] === it.t); schedNew.splice(it.i, 1); }
+      else { schedGone.add(it.id); queue(['sched_del', it.id], 'scheduled'); }
+      renderSched();
+    };
+    el.appendChild(row);
+  });
+  el.style.marginBottom = items.length ? '10px' : '0';
+}
+document.getElementById('schedAdd').onclick = () => {
+  const t = document.getElementById('schedText').value.trim();
+  const d = document.getElementById('schedDate').value, tm = document.getElementById('schedTime').value;
+  if (!t || !d || !tm) { alert('Write a message and choose a date and time.'); return; }
+  if (new Date(d + 'T' + tm) < new Date()) { alert('That time has already passed.'); return; }
+  schedNew.push([t, d.slice(8, 10) + '/' + d.slice(5, 7) + ' ' + tm]);
+  queue(['sched', t, d, tm], 'scheduled');
+  ['schedText', 'schedDate', 'schedTime'].forEach(k => document.getElementById(k).value = '');
+  renderSched();
+};
+renderSched();
 
 // ---------------------------------------------------------------- display
 const SHOW = [['home', 'Home'], ['morning', 'Morning'], ['todo', 'To-do'], ['msgs', 'Messages'], ['photos', 'Photos'], ['video', 'Videos']];
