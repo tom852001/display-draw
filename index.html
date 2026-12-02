@@ -186,6 +186,11 @@
       <div class="muted">Tip: start a photo caption with #Name to put it in an album</div>
     </div>
     <div class="card">
+      <h2>Home photo</h2>
+      <select id="homeAlb" class="btn" style="width:100%;text-align:left"></select>
+      <div class="muted" style="margin-top:6px">The photo card on the home screen (and the daytime screen saver) cycles through this album.</div>
+    </div>
+    <div class="card">
       <h2>Brightness <span id="brVal"></span></h2>
       <input type="range" id="bright" min="5" max="100" step="5">
     </div>
@@ -255,7 +260,7 @@ function readState() {
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
   } catch (e) { return {}; }
 }
-const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
+const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: 'favourites', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
 const tg = window.Telegram && Telegram.WebApp;
 
 // ---------------------------------------------------------------- pending actions (sent together)
@@ -611,6 +616,18 @@ function drawingPayload(maxChars) {
   return null;
 }
 redraw(); drawUi();
+
+// ---------------------------------------------------------------- home photo album
+(() => {
+  const sel = document.getElementById('homeAlb');
+  const opts = [['favourites', '♥ Favourites'], ['*', 'All photos']]
+    .concat(S.al.filter(([slug]) => slug !== 'favourites').map(([slug, name, n]) => [slug, name + ' (' + n + ')']));
+  const cur = S.ha || 'favourites';
+  if (!opts.some(o => o[0] === cur)) opts.push([cur, cur]);
+  opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); });
+  sel.value = cur;
+  sel.onchange = () => { unqueue(a => a[0] === 'home_album'); if (sel.value !== cur) queue(['home_album', sel.value], 'home photo'); };
+})();
 
 // ---------------------------------------------------------------- Spotify
 // Sign-in with PKCE: no client secret exists anywhere. The display gets a refresh token + the Client ID and
