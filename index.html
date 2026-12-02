@@ -7,80 +7,88 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #0f1220);
-    --fg: var(--tg-theme-text-color, #eef0f8);
-    --muted: var(--tg-theme-hint-color, #8a91a8);
-    --panel: var(--tg-theme-secondary-bg-color, #1a1f31);
-    --accent: var(--tg-theme-button-color, #748eff);
-    --accent-fg: var(--tg-theme-button-text-color, #ffffff);
-    --pink: #ff5c8a;
-    --green: #3ddc84;
+    /* "Cloud Card" light-blue theme - same colours as the display */
+    --bg: #FFFFFF; --fg: #0B2540; --muted: #4F6B84; --panel: #FFFFFF;
+    --band: #BFE6FF; --pill: #E3F3FF; --accent: #0B5A8C; --navy: #0B2540; --check: #3A9BDC;
+    --pink: #E2557F; --pinkt: #C93D6A; --pinkbg: #FFE8EF; --green: #2E9C6A;
+    --accent-fg: #FFFFFF;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg);
     font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 560px; margin: 0 auto; padding: 14px 16px 96px; }
-  h1 { font-size: 22px; margin: 4px 0 2px; }
-  .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-  .card { background: var(--panel); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 10px; }
+  main { max-width: 560px; margin: 0 auto; padding: 0 12px 104px; }
+  .band { background: var(--band); margin: 0 -12px 14px; padding: 14px 18px 16px; border-radius: 0 0 22px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .band h1 { font-size: 24px; font-weight: 700; letter-spacing: -.3px; margin: 0; }
+  .band .sub { color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .band .chipw { background: #fff; color: var(--accent); border-radius: 12px; padding: 5px 11px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card { background: var(--panel); border: 2px solid var(--band); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin: 0 0 10px; }
   .tab { display: none; }
   .tab.on { display: block; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around;
-    background: var(--panel); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(127,127,127,.15); }
-  nav button { flex: 1; background: none; border: 0; color: var(--muted); font: inherit; font-size: 11px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
-  nav button span { font-size: 20px; line-height: 1.1; }
-  nav button.on { color: var(--accent); }
-  input[type=text], input[type=time], input[type=date], textarea { width: 100%; background: var(--bg); color: var(--fg);
-    border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 10px 12px; font: inherit; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px;
+    background: #fff; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 2px solid var(--pill); }
+  nav button { width: 58px; height: 46px; border: 0; border-radius: 14px; background: var(--pill); color: var(--accent);
+    display: grid; place-items: center; cursor: pointer; padding: 0; }
+  nav button svg { width: 24px; height: 24px; }
+  nav button.on { background: var(--navy); color: #fff; --bgc: #0B2540; }
+  nav button.love { background: var(--pink); color: #fff; }
+  nav button.love.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pink); }
+  input[type=text], input[type=time], input[type=date], textarea { width: 100%; background: #fff; color: var(--fg);
+    border: 2px solid var(--band); border-radius: 12px; padding: 10px 12px; font: inherit; outline: none; }
+  input:focus, textarea:focus { border-color: var(--check); }
   textarea { resize: none; min-height: 76px; }
-  input[type=date], input[type=time] { color-scheme: dark light; }
+  input[type=date], input[type=time] { color-scheme: light; }
   select.btn { appearance: none; -webkit-appearance: none; padding: 8px 14px; }
   .row { display: flex; gap: 8px; align-items: center; }
   .btn { border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer;
-    background: rgba(127,127,127,.16); color: var(--fg); }
-  .btn.primary { background: var(--accent); color: var(--accent-fg); }
-  .btn.on { background: var(--accent); color: var(--accent-fg); }
+    background: var(--pill); color: var(--accent); min-height: 42px; }
+  .btn.primary { background: var(--navy); color: #fff; }
+  .btn.on { background: var(--navy); color: #fff; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .grid .btn { padding: 12px 6px; font-size: 13px; }
-  .love { display: grid; place-items: center; padding: 22px 0 10px; }
-  .heart { width: 128px; height: 128px; border-radius: 50%; border: 0; background: var(--pink); color: #fff; font-size: 60px;
-    box-shadow: 0 10px 30px rgba(255,92,138,.35); cursor: pointer; transition: transform .15s; }
-  .heart.sent { transform: scale(.92); background: var(--green); box-shadow: 0 10px 30px rgba(61,220,132,.35); }
-  .todo { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(127,127,127,.12); cursor: pointer; }
-  .todo:last-child { border-bottom: 0; }
-  .box { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: none; display: grid; place-items: center; font-size: 13px; }
-  .todo.done .box { background: var(--green); border-color: var(--green); color: #fff; }
+  .love { display: grid; place-items: center; padding: 22px 0 14px; }
+  .heart { width: 128px; height: 128px; border-radius: 40px; border: 0; background: var(--pink); color: #fff; display: grid; place-items: center;
+    box-shadow: 0 10px 28px rgba(226,85,127,.35); cursor: pointer; transition: transform .15s; }
+  .heart svg { width: 64px; height: 64px; }
+  .heart.sent { transform: scale(.92); background: var(--navy); box-shadow: 0 10px 28px rgba(11,37,64,.3); }
+  .todo { display: flex; align-items: center; gap: 10px; padding: 6px 6px; margin-bottom: 6px; border: 2px solid var(--band); border-radius: 14px; cursor: pointer; min-height: 50px; }
+  .todo:last-child { margin-bottom: 0; }
+  #todoList { border: 0; padding: 0; }
+  .box { width: 30px; height: 30px; border-radius: 10px; border: 2px solid var(--check); flex: none; display: grid; place-items: center; color: #fff; }
+  .box svg { width: 18px; height: 18px; }
+  .todo.done .box { background: var(--check); border-color: var(--check); }
   .todo.done .t { text-decoration: line-through; color: var(--muted); }
-  .todo .t { flex: 1; }
-  .del { background: none; border: 0; font-size: 17px; padding: 2px 4px; cursor: pointer; opacity: .55; }
-  .todo.deleted .t, .hist.deleted span:first-child { text-decoration: line-through; color: var(--pink); }
-  .todo.deleted .del, .hist.deleted .del { opacity: 1; }
-  .hist { align-items: center; }
-  .chip { font-size: 12px; color: var(--muted); }
-  .chip.new { color: var(--accent); }
+  .todo .t { flex: 1; font-weight: 600; }
+  .del { width: 38px; height: 36px; border-radius: 11px; background: var(--pill); color: var(--accent); border: 0; display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+  .del svg { width: 18px; height: 18px; }
+  .todo.deleted { background: var(--pinkbg); }
+  .todo.deleted .t, .hist.deleted span:first-child { text-decoration: line-through; color: var(--pinkt); }
+  .todo.deleted .del, .hist.deleted .del { background: var(--pink); color: #fff; }
+  .chip { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .chip.new { color: var(--pinkt); }
   .empty { color: var(--muted); padding: 6px 2px; }
-  .hist { font-size: 14px; padding: 6px 0; display: flex; justify-content: space-between; gap: 10px; color: var(--muted); }
-  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
-  .switch { width: 50px; height: 30px; border-radius: 15px; background: rgba(127,127,127,.35); position: relative; border: 0; cursor: pointer; }
-  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
-  .switch.on { background: var(--green); }
-  .switch.on::after { left: 23px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  .pending { position: fixed; left: 16px; right: 16px; bottom: calc(70px + env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto;
-    background: var(--accent); color: var(--accent-fg); border-radius: 14px; padding: 12px 14px; font-weight: 600;
-    display: none; justify-content: space-between; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  .hist { font-size: 14px; padding: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; gap: 10px; }
+  .switch { width: 52px; height: 32px; border-radius: 16px; background: #8CA0B4; position: relative; border: 0; cursor: pointer; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch.on { background: var(--check); }
+  .switch.on::after { left: 24px; }
+  input[type=range] { width: 100%; accent-color: var(--check); }
+  .pending { position: fixed; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto;
+    background: var(--navy); color: #fff; border-radius: 14px; padding: 12px 14px; font-weight: 600;
+    display: none; justify-content: space-between; align-items: center; box-shadow: 0 8px 24px rgba(11,37,64,.3); }
   .pending.show { display: flex; }
-  .pending button { background: rgba(255,255,255,.22); color: inherit; border: 0; border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 700; }
+  .pending button { background: rgba(255,255,255,.18); color: inherit; border: 0; border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 700; }
   /* draw */
-  .frame { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(127,127,127,.25); }
+  .frame { width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 2px var(--band); }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   .swatches { display: flex; justify-content: space-between; margin: 10px 0; }
   .swatch { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; flex: none; box-shadow: inset 0 0 0 1px rgba(127,127,127,.4); }
-  .swatch.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--accent); }
-  .meter { height: 4px; border-radius: 2px; background: rgba(127,127,127,.2); overflow: hidden; margin-top: 8px; }
-  .meter i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .swatch.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--navy); }
+  .meter { height: 5px; border-radius: 3px; background: var(--pill); overflow: hidden; margin-top: 8px; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--check); }
   .dot { display: inline-block; border-radius: 50%; background: currentColor; }
   .muted { color: var(--muted); font-size: 13px; }
 </style>
@@ -89,10 +97,9 @@
 <main>
   <!-- LOVE -->
   <section class="tab on" id="t-love">
-    <h1>💗 Love</h1>
-    <div class="sub" id="status">Smart Display</div>
+    <div class="band"><div><h1>Love</h1><div class="sub" id="status">Smart Display</div></div></div>
     <div class="card love">
-      <button class="heart" id="heart">❤</button>
+      <button class="heart" id="heart" aria-label="Send hearts"><svg viewBox="0 0 20 20"><path d="M10 17s-7-4.4-7-9.2A3.7 3.7 0 0 1 10 5.9a3.7 3.7 0 0 1 7 1.9C17 12.6 10 17 10 17z" fill="currentColor"/></svg></button>
       <div class="muted" style="margin-top:12px" id="heartHint">Tap to send floating hearts</div>
     </div>
     <div class="card">
@@ -100,7 +107,7 @@
       <textarea id="msg" placeholder="Write something sweet… (emoji welcome)"></textarea>
     </div>
     <div class="card">
-      <h2>⏳ Countdowns</h2>
+      <h2>Countdowns</h2>
       <div id="cdList"></div>
       <div class="row" style="margin-top:8px"><input type="text" id="cdTitle" placeholder="Trip to Paris ✈️" maxlength="40">
         <input type="date" id="cdDate" style="width:150px"></div>
@@ -110,8 +117,7 @@
 
   <!-- TO-DO -->
   <section class="tab" id="t-todo">
-    <h1>📝 To-do</h1>
-    <div class="sub">Tap to tick off · 🗑 to delete · add new ones below</div>
+    <div class="band"><div><h1>To-do</h1><div class="sub">Tap to tick off · bin to delete</div></div><span class="chipw" id="todoCount"></span></div>
     <div class="card" id="todoList"></div>
     <div class="card">
       <h2>Add</h2>
@@ -128,8 +134,7 @@
 
   <!-- DRAW -->
   <section class="tab" id="t-draw">
-    <h1>🎨 Draw</h1>
-    <div class="sub">It replays stroke by stroke on the display</div>
+    <div class="band"><div><h1>Draw</h1><div class="sub">It replays stroke by stroke on the display</div></div></div>
     <div class="frame"><canvas id="c" width="640" height="480"></canvas></div>
     <div class="meter"><i id="ink"></i></div>
     <div class="swatches" id="colors"></div>
@@ -145,14 +150,13 @@
 
   <!-- DISPLAY -->
   <section class="tab" id="t-disp">
-    <h1>🖼 Display</h1>
-    <div class="sub">Choose what the screen shows</div>
+    <div class="band"><div><h1>Display</h1><div class="sub">Choose what the screen shows</div></div></div>
     <div class="card">
       <h2>Show</h2>
       <div class="grid" id="showGrid"></div>
     </div>
     <div class="card">
-      <h2>📚 Slideshow</h2>
+      <h2>Slideshow</h2>
       <div class="grid" id="albumGrid"></div>
       <div class="toggle" style="margin-top:10px"><span>Each photo</span>
         <select id="speed" class="btn"><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">1 min</option></select></div>
@@ -167,8 +171,7 @@
 
   <!-- SETTINGS -->
   <section class="tab" id="t-set">
-    <h1>⚙️ Settings</h1>
-    <div class="sub" id="ver"></div>
+    <div class="band"><div><h1>Settings</h1><div class="sub" id="ver"></div></div></div>
     <div class="card">
       <h2>Name on the display</h2>
       <input type="text" id="name" maxlength="30" placeholder="Dana">
@@ -181,7 +184,7 @@
       <div class="toggle"><span>Hearts from the display to this phone</span><button class="switch" id="hearts"></button></div>
     </div>
     <div class="card">
-      <div class="toggle"><span>🔔 Sound (needs a speaker)</span><button class="switch" id="sound"></button></div>
+      <div class="toggle"><span>Sound (needs a speaker)</span><button class="switch" id="sound"></button></div>
       <h2 style="margin-top:8px">Volume <span id="volVal"></span></h2>
       <input type="range" id="volume" min="1" max="10" step="1">
     </div>
@@ -194,11 +197,11 @@
 <div class="pending" id="pending"><span id="pendingText"></span><button id="sendBtn">Send ▸</button></div>
 
 <nav id="nav">
-  <button data-t="love" class="on"><span>💗</span>Love</button>
-  <button data-t="todo"><span>📝</span>To-do</button>
-  <button data-t="draw"><span>🎨</span>Draw</button>
-  <button data-t="disp"><span>🖼</span>Display</button>
-  <button data-t="set"><span>⚙️</span>Settings</button>
+  <button data-t="love" class="love on" aria-label="Love"><svg viewBox="0 0 20 20"><path d="M10 17s-7-4.4-7-9.2A3.7 3.7 0 0 1 10 5.9a3.7 3.7 0 0 1 7 1.9C17 12.6 10 17 10 17z" fill="currentColor"/></svg></button>
+  <button data-t="todo" aria-label="To-do"><svg viewBox="0 0 20 20"><path d="M3 5.5l1.8 1.8L8 4M10.5 6h6.5M3 13l1.8 1.8L8 11.5M10.5 13.5h6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button data-t="draw" aria-label="Draw"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8.5-8.5a2.1 2.1 0 0 1 3 3L8 15z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5l3 3" stroke="currentColor" stroke-width="1.8"/></svg></button>
+  <button data-t="disp" aria-label="Display"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 14.5l4-4 3 3 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13.3" cy="7.7" r="1.4" fill="currentColor"/></svg></button>
+  <button data-t="set" aria-label="Settings"><svg viewBox="0 0 20 20"><path d="M3.5 6.5h13M3.5 13.5h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="6.5" r="2.3" fill="var(--bgc,#E3F3FF)" stroke="currentColor" stroke-width="1.8"/><circle cx="12.5" cy="13.5" r="2.3" fill="var(--bgc,#E3F3FF)" stroke="currentColor" stroke-width="1.8"/></svg></button>
 </nav>
 
 <script>
@@ -271,6 +274,8 @@ const msgEl = document.getElementById('msg');
 msgEl.oninput = refreshPending;
 
 // ---------------------------------------------------------------- to-do
+const TRASH = '<svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10.5h7.4L14.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const doneIds = new Set();
 const delIds = new Set();
 function toggleDelete(id) {
@@ -288,12 +293,14 @@ function renderTodos() {
   el.innerHTML = '';
   const items = S.o.map(([id, t, due]) => ({ id, t, due })).concat(added.map((x, i) => ({ id: 'n' + i, t: x[0], due: x[1], isNew: true })));
   if (!items.length) el.innerHTML = '<div class="empty">Nothing to do 🎉</div>';
+  const openN = items.length - doneIds.size - delIds.size;
+  document.getElementById('todoCount').textContent = openN > 0 ? openN + ' open' : 'All done';
   items.forEach(it => {
     const row = document.createElement('div');
     const done = doneIds.has(it.id);
     const gone = delIds.has(it.id);
     row.className = 'todo' + (done ? ' done' : '') + (gone ? ' deleted' : '');
-    row.innerHTML = `<div class="box">${done ? '✓' : ''}</div><div class="t"></div><div class="chip ${it.isNew ? 'new' : ''}">${it.isNew ? 'new' : ''}${it.due ? ' ⏰ ' + it.due : ''}</div><button class="del" title="Delete">🗑</button>`;
+    row.innerHTML = `<div class="box">${done ? CHECK : ''}</div><div class="t"></div><div class="chip ${it.isNew ? 'new' : ''}">${it.isNew ? 'new' : ''}${it.due ? ' ⏰ ' + it.due : ''}</div><button class="del" title="Delete">${TRASH}</button>`;
     row.querySelector('.del').onclick = e => {
       e.stopPropagation();
       if (it.isNew) { const i = +it.id.slice(1); added.splice(i, 1); unqueue(a => a[0] === 'add' && a[1] === it.t); renderTodos(); return; }
@@ -316,7 +323,7 @@ function renderTodos() {
   S.f.forEach(([t, when, id]) => {
     const r = document.createElement('div');
     r.className = 'hist' + (delIds.has(id) ? ' deleted' : '');
-    r.innerHTML = '<span></span><span></span>' + (id ? '<button class="del" title="Delete">🗑</button>' : '');
+    r.innerHTML = '<span></span><span></span>' + (id ? '<button class="del" title="Delete">' + TRASH + '</button>' : '');
     r.children[0].textContent = '✓ ' + t; r.children[0].dir = 'auto';
     r.children[1].textContent = when;
     if (id) r.querySelector('.del').onclick = () => toggleDelete(id);
@@ -351,7 +358,7 @@ function renderCountdowns() {
   items.sort((a, b) => a.d.localeCompare(b.d)).forEach(it => {
     const days = daysTo(it.d);
     const row = document.createElement('div'); row.className = 'todo';
-    row.innerHTML = '<div class="t"></div><div class="chip"></div><button class="btn" style="padding:4px 10px">✕</button>';
+    row.innerHTML = '<div class="t"></div><div class="chip"></div><button class="del" title="Remove">' + TRASH + '</button>';
     row.querySelector('.t').textContent = it.t; row.querySelector('.t').dir = 'auto';
     row.querySelector('.chip').textContent = (it.isNew ? 'new · ' : '') + (days === 0 ? 'today!' : days === 1 ? 'tomorrow' : days < 0 ? 'passed' : days + ' days');
     row.querySelector('button').onclick = e => {
@@ -373,7 +380,7 @@ document.getElementById('cdAdd').onclick = () => {
 renderCountdowns();
 
 // ---------------------------------------------------------------- display
-const SHOW = [['home', '🏠 Home'], ['todo', '📝 To-do'], ['msgs', '💬 Messages'], ['photos', '🖼 Photos'], ['video', '🎬 Videos'], ['love', '💗 Hearts']];
+const SHOW = [['home', 'Home'], ['todo', 'To-do'], ['msgs', 'Messages'], ['photos', 'Photos'], ['video', 'Videos'], ['love', 'Hearts']];
 const grid = document.getElementById('showGrid');
 SHOW.forEach(([k, l]) => {
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = l;
@@ -390,7 +397,7 @@ br.value = S.br || 78; document.getElementById('brVal').textContent = br.value +
 br.oninput = () => { document.getElementById('brVal').textContent = br.value + '%'; unqueue(a => a[0] === 'bright'); queue(['bright', +br.value], 'brightness'); };
 
 const albumGrid = document.getElementById('albumGrid');
-[['', '🖼 All photos', null]].concat(S.al.map(([slug, name, n]) => [slug, (slug === 'favourites' ? '⭐ Favourites' : name), n])).forEach(([slug, label, n]) => {
+[['', 'All photos', null]].concat(S.al.map(([slug, name, n]) => [slug, (slug === 'favourites' ? '♥ Favourites' : name), n])).forEach(([slug, label, n]) => {
   const b = document.createElement('button'); b.className = 'btn';
   b.textContent = label + (n != null ? ` (${n})` : '');
   b.onclick = () => {
@@ -508,6 +515,9 @@ redraw(); drawUi();
 // ---------------------------------------------------------------- Telegram
 if (tg) {
   tg.ready(); tg.expand();
+  try { tg.setHeaderColor && tg.setHeaderColor('#BFE6FF'); tg.setBackgroundColor && tg.setBackgroundColor('#FFFFFF');
+        tg.setBottomBarColor && tg.setBottomBarColor('#FFFFFF');
+        tg.MainButton.setParams({ color: '#0B2540', text_color: '#FFFFFF' }); } catch (e) {}
   try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
   tg.MainButton.onClick(send);
   if (location.hash.includes('tab=draw')) document.querySelector('nav button[data-t=draw]').click();
