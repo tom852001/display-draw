@@ -103,6 +103,11 @@
       <div class="muted" style="margin-top:12px" id="heartHint">Tap to send floating hearts</div>
     </div>
     <div class="card">
+      <h2>Good-morning note</h2>
+      <textarea id="mnote" maxlength="200" placeholder="Good morning beautiful ☀️ Have an amazing day…" dir="auto"></textarea>
+      <div class="muted" style="margin-top:6px">Waits on the display and greets her tomorrow morning, with the weather, her to-dos and a photo from this day.</div>
+    </div>
+    <div class="card">
       <h2>Message</h2>
       <textarea id="msg" placeholder="Write something sweet… (emoji welcome)"></textarea>
     </div>
@@ -216,7 +221,7 @@ function readState() {
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
   } catch (e) { return {}; }
 }
-const S = Object.assign({ v: 0, n: '', b: '', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
+const S = Object.assign({ v: 0, n: '', b: '', mn: '', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
 const tg = window.Telegram && Telegram.WebApp;
 
 // ---------------------------------------------------------------- pending actions (sent together)
@@ -240,6 +245,7 @@ function send() {
   const m = msgEl.value.trim(); if (m) a.push(['msg', m]);
   if (nameEl.value.trim() !== (S.n || '')) a.push(['name', nameEl.value.trim()]);
   if (bootEl.value.trim() !== (S.b || '')) a.push(['boot', bootEl.value.trim()]);
+  if (mnoteEl.value.trim() !== (S.mn || '')) a.push(['mnote', mnoteEl.value.trim()]);
   if (heartsOn !== !!S.h) a.push(['hearts', heartsOn ? 1 : 0]);
   if (strokes.length) {
     const d = drawingPayload(4000 - JSON.stringify({ a }).length - 40);
@@ -271,6 +277,7 @@ heartBtn.onclick = () => {
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 };
 const msgEl = document.getElementById('msg');
+const mnoteEl = document.getElementById('mnote'); mnoteEl.value = S.mn || ''; mnoteEl.oninput = () => refreshPending();
 msgEl.oninput = refreshPending;
 
 // ---------------------------------------------------------------- to-do
@@ -380,7 +387,7 @@ document.getElementById('cdAdd').onclick = () => {
 renderCountdowns();
 
 // ---------------------------------------------------------------- display
-const SHOW = [['home', 'Home'], ['todo', 'To-do'], ['msgs', 'Messages'], ['photos', 'Photos'], ['video', 'Videos'], ['love', 'Hearts']];
+const SHOW = [['home', 'Home'], ['morning', 'Morning'], ['todo', 'To-do'], ['msgs', 'Messages'], ['photos', 'Photos'], ['video', 'Videos']];
 const grid = document.getElementById('showGrid');
 SHOW.forEach(([k, l]) => {
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = l;
@@ -428,7 +435,8 @@ const hs = document.getElementById('hearts');
 hs.classList.toggle('on', heartsOn);
 hs.onclick = () => { heartsOn = !heartsOn; hs.classList.toggle('on', heartsOn); refreshPending(); };
 function settingsChanged() {
-  return (nameEl.value.trim() !== (S.n || '') ? 1 : 0) + (bootEl.value.trim() !== (S.b || '') ? 1 : 0) + (heartsOn !== !!S.h ? 1 : 0);
+  return (nameEl.value.trim() !== (S.n || '') ? 1 : 0) + (bootEl.value.trim() !== (S.b || '') ? 1 : 0) + (heartsOn !== !!S.h ? 1 : 0) +
+    (mnoteEl.value.trim() !== (S.mn || '') ? 1 : 0);
 }
 let soundOn = !!S.so;
 const soEl = document.getElementById('sound'), volEl = document.getElementById('volume');
