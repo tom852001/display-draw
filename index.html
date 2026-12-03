@@ -233,11 +233,6 @@
       <div class="toggle"><span>Hearts from the display to this phone</span><button class="switch" id="hearts"></button></div>
     </div>
     <div class="card">
-      <div class="toggle"><span>Sound (needs a speaker)</span><button class="switch" id="sound"></button></div>
-      <h2 style="margin-top:8px">Volume <span id="volVal"></span></h2>
-      <input type="range" id="volume" min="1" max="10" step="1">
-    </div>
-    <div class="card">
       <h2>Spotify <span class="chip" id="spState"></span></h2>
       <div id="spSetup">
         <input type="text" id="spCid" maxlength="40" placeholder="Client ID from developer.spotify.com" autocomplete="off" spellcheck="false">
@@ -283,7 +278,7 @@ function readState() {
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
   } catch (e) { return {}; }
 }
-const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: 'favourites', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0, so: 1, vo: 5 }, readState());
+const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: 'favourites', h: 1, u: 0, br: 78, o: [], f: [], c: [], al: [], ss: 10, sh: 0 }, readState());
 const tg = window.Telegram && Telegram.WebApp;
 
 // ---------------------------------------------------------------- pending actions (sent together)
@@ -558,16 +553,6 @@ function settingsChanged() {
   return (nameEl.value.trim() !== (S.n || '') ? 1 : 0) + (bootEl.value.trim() !== (S.b || '') ? 1 : 0) + (heartsOn !== !!S.h ? 1 : 0) +
     (mnoteEl.value.trim() !== (S.mn || '') ? 1 : 0);
 }
-let soundOn = !!S.so;
-const soEl = document.getElementById('sound'), volEl = document.getElementById('volume');
-soEl.classList.toggle('on', soundOn);
-volEl.value = S.vo || 5; document.getElementById('volVal').textContent = volEl.value + '/10';
-function soundOpt() {
-  unqueue(a => a[0] === 'sound');
-  if (soundOn !== !!S.so || +volEl.value !== S.vo) queue(['sound', soundOn ? 1 : 0, +volEl.value], 'sound');
-}
-soEl.onclick = () => { soundOn = !soundOn; soEl.classList.toggle('on', soundOn); soundOpt(); };
-volEl.oninput = () => { document.getElementById('volVal').textContent = volEl.value + '/10'; soundOpt(); };
 const upd = document.getElementById('update');
 upd.onclick = () => {
   const on = upd.classList.toggle('on');
