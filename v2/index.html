@@ -133,7 +133,9 @@ const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: 
   try { const m = location.hash.match(/s=([A-Za-z0-9_-]+)/); if (!m) return {};
     const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), c => c.charCodeAt(0)))); } catch (e) { return {}; } })());
-const tg = window.Telegram && Telegram.WebApp, live = !!(tg && tg.initData);
+const tg = window.Telegram && Telegram.WebApp;
+// sendData works only from the keyboard button, and there Telegram leaves initData EMPTY (it is filled when opened any other way).
+const live = !!(tg && tg.platform && tg.platform !== 'unknown' && !tg.initData);
 const buzz = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} };
 
 // ---------- what goes out: everything is sent together ----------
@@ -250,7 +252,7 @@ function send() {
   const data = JSON.stringify({ a });
   if (new TextEncoder().encode(data).length > 4096) { alertBox('זה יותר מדי לשליחה אחת. אפשר להסיר משהו ולשלוח בפעם השנייה.'); return; }
   window.lastSent = data;
-  if (live) tg.sendData(data); else alertBox('כדי לשלוח, פותחים את האפליקציה מהכפתור ✨ בצ׳אט עם הבוט.');
+  if (live) tg.sendData(data); else alertBox('מכאן אי אפשר לשלוח. סוגרים, ובצ׳אט לוחצים על הכפתור הגדול ״✨ אפליקציה״ שמתחת לשורת הכתיבה.');
 }
 const alertBox = m => { if (live && tg.showAlert) tg.showAlert(m); else $('say').textContent = m; if (!live && !$('t-new').classList.contains('on')) alert(m); };
 $('send').onclick = send; $('text').oninput = refresh;
