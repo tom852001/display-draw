@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>המסך</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--ground:#1d0d18;--raised:#2d1826;--line:#4a2f41;--ink:#fff6ee;--soft:#cdb3c1;--waffle:#f0a24b;--waffle-ink:#2b1303;--berry:#ffb3cd;--gone:#ff8f86}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 -apple-system,"SF Hebrew",Roboto,"Noto Sans Hebrew","Segoe UI",sans-serif}
+body{padding:0 0 calc(150px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--waffle);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:14px 16px}
+.tab{display:none}.tab.on{display:block}
+h1{font-size:26px;line-height:1.2;margin:8px 0 2px}
+h2{font-size:17px;margin:26px 0 8px}
+.hint{color:var(--soft);font-size:14px;margin:0}
+
+/* her screen, small: what she will see */
+.phone{position:relative;aspect-ratio:2.16;border-radius:22px;border:5px solid #0d050a;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin:4px 0 16px;
+  background:radial-gradient(90% 130% at 78% 8%,#ffcf8e 0,#ef8f63 34%,#a14d6e 66%,#43264f 100%)}
+.phone:after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,#1d0d1888)}
+.clock{position:absolute;top:9px;left:14px;font-size:30px;font-weight:300;letter-spacing:-.5px;direction:ltr;text-shadow:0 1px 8px #0006}
+.see{position:absolute;z-index:1;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.glass{background:#3b1c30b8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff2e;border-radius:15px;padding:8px 14px;max-width:88%;font-size:15px;line-height:1.35;max-height:78px;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
+.glass small{display:block;color:var(--berry);font-size:12px}
+.box{align-self:center;width:82px;height:64px;border-radius:9px;background:var(--b,#e4576f);position:relative;margin-top:22px;box-shadow:0 10px 22px #0006}
+.box:before{content:"";position:absolute;inset:0 36px;background:var(--r,#ffe3ea)}
+.box:after{content:"";position:absolute;left:-5px;right:-5px;top:-9px;height:20px;border-radius:7px;background:linear-gradient(90deg,transparent 41px,var(--r,#ffe3ea) 41px 51px,transparent 51px),var(--b,#e4576f);filter:brightness(1.12)}
+.see canvas{height:100%;border-radius:10px}
+
+.kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+.kinds button{border-radius:14px;padding:8px 2px 7px;font-size:13px;color:var(--soft);min-height:60px}
+.kinds button b{display:block;font-size:21px;line-height:1.25;font-weight:400}
+.kinds .on{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--waffle)}
+textarea,input[type=text],select{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+textarea{min-height:92px;resize:vertical;display:block}
+::placeholder{color:#a48698}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button,.pick{border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:42px;font-size:15px}
+.chips .on,.pick.set{background:var(--waffle);border-color:var(--waffle);color:var(--waffle-ink);font-weight:600}
+.pick{position:relative;display:inline-flex;align-items:center}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.label{font-size:14px;color:var(--soft);margin:14px 0 0}
+canvas#c{width:100%;aspect-ratio:4/3;border-radius:14px;touch-action:none;display:block;border:1px solid var(--line)}
+#colors{display:grid;grid-template-columns:repeat(9,1fr);gap:7px}
+.sw{width:100%;max-width:34px;aspect-ratio:1;justify-self:center;border-radius:50%;border:2px solid #ffffff40}.sw.on{box-shadow:0 0 0 3px var(--ground),0 0 0 5px var(--waffle)}
+.tools{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
+.tools .t{min-width:44px;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 10px}.tools .t.on{border-color:var(--waffle)}
+
+.row{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line);padding:7px 0}
+.row .t{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere}.row .t small{display:block;color:var(--soft);font-size:13px}
+.row.x .t{text-decoration:line-through;color:var(--gone)}.row.v .t{text-decoration:line-through;opacity:.6}
+.row .a{min-width:64px;height:40px;border:1px solid var(--line);border-radius:12px;font-size:14px;padding:0 10px}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--soft);flex:none}.v .tick{background:var(--waffle);border-color:var(--waffle)}
+.sw2{width:54px;height:32px;border-radius:99px;background:#5a3f50;position:relative;flex:none;transition:background .15s}
+.sw2:after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw2.on{background:var(--waffle)}.sw2.on:after{transform:translateX(-22px)}
+.row select{width:auto;max-width:56%;padding:8px 12px}
+input[type=range]{width:100%;accent-color:var(--waffle);height:34px}
+.btn{border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-height:44px}
+
+.queue{background:var(--raised);border-radius:14px;padding:4px 14px;margin:14px 0}
+.queue .row:last-child{border:0}.queue .hint{padding:8px 0}
+#more{width:100%;margin-top:8px;border-style:dashed}
+.foot{position:fixed;inset:auto 0 0;background:var(--ground);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.foot>div{max-width:560px;margin:0 auto}
+#send{display:none;width:100%;min-height:50px;border-radius:14px;background:var(--waffle);color:var(--waffle-ink);font-weight:700;font-size:17px;margin-bottom:6px}
+#send.show{display:block}
+nav{display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{min-height:46px;color:var(--soft);font-size:15px;border-radius:12px}nav .on{color:var(--ink);font-weight:700;background:var(--raised)}
+#say{color:var(--gone);font-size:14px;min-height:20px;margin:6px 0 0}
+@media(max-width:350px){.kinds button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="tab on" id="t-new">
+  <div class="phone" aria-hidden="true"><div class="clock" id="clock"></div><div class="see" id="see"></div></div>
+  <div class="kinds" id="kinds" role="group" aria-label="מה לשלוח"></div>
+  <div id="textBox"><textarea id="text" dir="auto" maxlength="300"></textarea></div>
+  <div id="drawBox" hidden>
+    <canvas id="c" width="640" height="480"></canvas>
+    <div class="tools" id="colors"></div>
+    <div class="tools"><span id="sizes" class="tools" style="margin:0"></span><button class="t" id="bg">רקע</button><button class="t" id="undo">צעד אחורה</button><button class="t" id="wipe">לנקות</button></div>
+  </div>
+  <div id="giftBox" hidden>
+    <p class="label">באיזו אריזה</p><div class="chips" id="boxes"></div>
+    <p class="label">מה קורה כשהיא פותחת</p><div class="chips" id="looks"></div>
+  </div>
+  <div id="whenBox"><p class="label" id="whenLabel">מתי</p><div class="chips" id="when"></div></div>
+  <p id="say" role="status"></p>
+  <button class="btn" id="more" hidden>＋ להוסיף, ולשלוח עוד משהו יחד</button>
+  <div class="queue" id="queue" hidden></div>
+</section>
+
+<section class="tab" id="t-list">
+  <h1>מה מחכה לה</h1><p class="hint">מה שמסמנים כאן קורה רק אחרי שלוחצים לשלוח.</p>
+  <div id="lists"></div>
+</section>
+
+<section class="tab" id="t-set">
+  <h1>המסך</h1><p class="hint" id="info"></p>
+  <h2>תמונות</h2><div id="s-pics"></div>
+  <h2>לילה ובהירות</h2><div id="s-night"></div>
+  <h2>עוד</h2><div id="s-more"></div>
+  <h2>שם והודעת פתיחה</h2>
+  <p class="label">את מי המסך מברך</p><input type="text" id="name" maxlength="24">
+  <p class="label">מה כתוב כשהמסך נדלק</p><input type="text" id="boot" maxlength="110">
+  <h2>Spotify</h2><p class="hint" id="spState"></p>
+  <div id="spSetup"><p class="label">Client ID מ-developer.spotify.com</p><input type="text" id="spCid" dir="ltr" maxlength="40" autocomplete="off" spellcheck="false">
+  <p class="hint">הכתובת להדבקה ב-Redirect URI: <bdi id="spRedir" style="word-break:break-all"></bdi></p></div>
+  <div class="chips"><button id="spConnect">לחבר את Spotify</button><button id="spOff" hidden>לנתק</button><button id="spCopy" hidden>להעתיק קוד לבוט</button></div>
+</section>
+</main>
+<div class="foot"><div><button id="send"></button>
+<nav><button data-t="new" class="on">לשלוח</button><button data-t="list">מה מחכה</button><button data-t="set">המסך</button></nav></div></div>
+
+<script>
+'use strict';
+// Back from Spotify's sign-in page: put the display's snapshot (#s=...) back before reading it.
+(() => { const q = new URLSearchParams(location.search), h = localStorage.getItem('spHash');
+  if ((q.has('code') || q.has('error')) && h && !location.hash.includes('s=')) history.replaceState(null, '', location.pathname + location.search + h); })();
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+// The bot puts what is on the display into the address (#s=base64url JSON) each time it sends its keyboard.
+const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: '*', h: 1, br: 80, o: [], f: [], c: [], al: [], ss: 15, sh: 0, r: [], g: [], nt: [1, 23, 6, 0], pl: 'mix', fl: [0, 1, 1, 1], ai: '' }, (() => {
+  try { const m = location.hash.match(/s=([A-Za-z0-9_-]+)/); if (!m) return {};
+    const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), c => c.charCodeAt(0)))); } catch (e) { return {}; } })());
+const tg = window.Telegram && Telegram.WebApp, live = !!(tg && tg.initData);
+const buzz = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+
+// ---------- what goes out: everything is sent together ----------
+const queue = [];                 // [action, words]: things written here
+const marks = new Map();          // key -> [action, words]: ticks, cancels and settings (one per thing)
+const allActions = () => queue.map(q => q[0]).concat([...marks.values()].map(m => m[0]));
+function mark(key, action, words) { if (action) marks.set(key, [action, words]); else marks.delete(key); refresh(); }
+
+// ---------- one box for everything ----------
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const dots = d => pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+const KINDS = {
+  msg:   { i: '💬', n: 'הודעה', p: 'מה לכתוב לה?', when: ['now', 'h1', 'eve', 'mor', 'pick'] },
+  gift:  { i: '🎁', n: 'מתנה', p: 'מה יחכה לה בתוך המתנה?', when: ['now', 'h1', 'eve', 'mor', 'pick'] },
+  rem:   { i: '⏰', n: 'תזכורת', p: 'למשל: לקחת מטריה', when: ['h1', 'eve', 'mor', 'pick'] },
+  todo:  { i: '📝', n: 'משימה', p: 'למשל: לקנות פרחים', when: ['none', 'eve', 'mor', 'pick'] },
+  draw:  { i: '✏️', n: 'ציור' },
+  event: { i: '📅', n: 'יומן', p: 'למשל: ארוחה אצל ההורים', when: ['pick'], allDay: true },
+  cd:    { i: '⏳', n: 'ספירה', p: 'למשל: הטיסה לפריז', when: ['pick'], dayOnly: true },
+  jar:   { i: '💌', n: 'צנצנת', p: 'פתק אהבה בכל שורה. כל יום היא פותחת אחד.' },
+  ask:   { i: '💭', n: 'שאלה', p: 'שאלה ששניכם עונים עליה, למשל: מה נעשה בסוף השבוע?' },
+  morn:  { i: '☀️', n: 'בוקר', p: 'מה יחכה לה במסך הבוקר?' },
+};
+const WHEN = { now: 'עכשיו', none: 'בלי שעה', h1: 'בעוד שעה', eve: 'הערב ב-20:00', mor: 'מחר ב-8:00' };
+const BOXES = [['קופסה', '#e4576f', '#ffe3ea'], ['כחול', '#4a7bd8', '#e6efff'], ['זהב', '#d9a43a', '#fff4d2'], ['מעטפה', '#f3e4d4', '#d8576b'], ['אוצר', '#8a5a34', '#e9bd57']];
+const LOOKS = ['קונפטי', 'לבבות', 'כוכבים', 'בלונים', 'פרחים', 'זיקוקים'];
+let kind = 'msg', when = 'now', box = BOXES[0], look = LOOKS[0], pickD = '', pickT = '';
+
+function moment() {               // Date, or null = no time
+  const d = new Date();
+  if (when === 'h1') return new Date(d.getTime() + 3600e3);
+  if (when === 'eve') { d.setHours(20, 0, 0, 0); return d; }
+  if (when === 'mor') { d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d; }
+  if (when === 'pick') return pickD ? new Date(pickD + 'T' + (pickT || '12:00')) : null;
+  return null;
+}
+const nice = d => { const a = new Date(), n = Math.round((new Date(ymd(d)) - new Date(ymd(a))) / 864e5);
+  return (n === 0 ? 'היום' : n === 1 ? 'מחר' : d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })) + ' ב-' + hm(d); };
+
+/** What is written now -> [action, words], or a string that says what is missing, or null when it is empty. */
+function compose() {
+  const k = KINDS[kind], t = $('text').value.trim(), one = t.replace(/\s+/g, ' ');
+  if (kind === 'draw') { if (!strokes.length) return null; const d = payload(3300); return d ? [['draw', d], '✏️ ציור'] : 'הציור מפורט מדי. אפשר לחזור כמה צעדים אחורה.'; }
+  if (!t) return null;
+  const w = (x) => k.i + ' ' + one.slice(0, 40) + (x ? ' · ' + x : '');
+  if (kind === 'jar') return [['jar', ...t.split('\n').map(x => x.trim()).filter(Boolean)], w()];
+  if (kind === 'morn') return [['mnote', t.slice(0, 200)], w()];
+  if (kind === 'ask') return [['cmd', '/question ' + one], w()];
+  const m = moment();
+  if (when === 'pick' && !pickD) return 'צריך לבחור תאריך.';
+  if (k.dayOnly) return [['cd_add', one, ymd(m)], w(m.toLocaleDateString('he-IL'))];
+  if (when === 'pick' && !pickT && !k.allDay) return 'צריך לבחור גם שעה.';
+  if (kind === 'event' && !pickT) return [['cmd', `/event ${dots(m)} ${one}`], w(m.toLocaleDateString('he-IL') + ', כל היום')];
+  if (m && m <= new Date()) return 'השעה הזו כבר עברה.';
+  if (kind === 'msg') return m ? [['sched', t, ymd(m), hm(m)], w(nice(m))] : [['msg', t], w()];
+  if (kind === 'gift') return [['cmd', `/surprise ${m ? dots(m) + ' ' + hm(m) : 'עכשיו'} #${look} #${box[0]} ${t}`], w(m ? nice(m) : 'עכשיו')];
+  if (kind === 'rem') return [['cmd', `/remind ${dots(m)} ${hm(m)} ${one}`], w(nice(m))];
+  if (kind === 'todo') return [['cmd', m ? `/todo ${dots(m)} ${hm(m)} ${one.slice(0, 80)}` : '/todo ' + one.slice(0, 80)], w(m && nice(m))];
+  if (kind === 'event') return [['cmd', `/event ${dots(m)} ${hm(m)} ${one}`], w(nice(m))];
+}
+
+const drafts = {};
+function setKind(k) {
+  drafts[kind] = $('text').value; kind = k; $('text').value = drafts[k] ?? (k === 'morn' ? S.mn : '');
+  const K = KINDS[k]; if (K.when && !K.when.includes(when)) when = K.when[0];
+  $('text').placeholder = K.p || ''; $('text').maxLength = k === 'jar' ? 1500 : k === 'ask' ? 140 : 300;
+  $('textBox').hidden = k === 'draw'; $('drawBox').hidden = k !== 'draw'; $('giftBox').hidden = k !== 'gift'; $('whenBox').hidden = !K.when;
+  buildWhen(); refresh();
+}
+function chips(host, items, cur, on) { host.replaceChildren(...items.map(x => { const b = el('button', x === cur ? 'on' : '', Array.isArray(x) ? x[0] : x); b.setAttribute('aria-pressed', x === cur); b.onclick = () => { buzz(); on(x); }; return b; })); }
+function buildGift() { chips($('boxes'), BOXES, box, x => { box = x; buildGift(); refresh(); }); chips($('looks'), LOOKS, look, x => { look = x; buildGift(); refresh(); }); }
+function buildWhen() {
+  const K = KINDS[kind]; if (!K.when) return;
+  $('whenLabel').textContent = K.dayOnly ? 'לאיזה יום' : K.allDay ? 'מתי (בלי שעה = כל היום)' : 'מתי';
+  const late = new Date().getHours() >= 20, out = [];
+  K.when.filter(w => w !== 'pick' && !(w === 'eve' && late)).forEach(w => { const b = el('button', when === w ? 'on' : '', WHEN[w]); b.setAttribute('aria-pressed', when === w); b.onclick = () => { buzz(); when = w; pickD = pickT = ''; buildWhen(); refresh(); }; out.push(b); });
+  if (when === 'eve' && late) when = K.when[0];
+  const pick = (type, val, ph, set) => { const l = el('label', 'pick' + (when === 'pick' && val ? ' set' : ''), when === 'pick' && val ? (type === 'date' ? new Date(val + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' }) : val) : ph);
+    const i = el('input'); i.type = type; i.value = when === 'pick' ? val : ''; i.setAttribute('aria-label', ph); if (type === 'date') i.min = ymd(new Date());
+    i.onchange = () => { set(i.value); when = 'pick'; if (!pickD) pickD = ymd(new Date()); buildWhen(); refresh(); };
+    i.onclick = () => { try { i.showPicker(); } catch (e) {} }; l.append(i); return l; };
+  out.push(pick('date', pickD, 'תאריך', v => pickD = v)); if (!K.dayOnly) out.push(pick('time', pickT, 'שעה', v => pickT = v));
+  $('when').replaceChildren(...out);
+}
+
+// ---------- her screen, small ----------
+function preview() {
+  const s = $('see'), t = $('text').value.trim(); let n;
+  if (kind === 'draw') { n = el('canvas'); n.width = 320; n.height = 240; n.getContext('2d').drawImage(cv, 0, 0, 320, 240); }
+  else if (kind === 'gift') { n = el('div', 'box'); n.style.setProperty('--b', box[1]); n.style.setProperty('--r', box[2]); }
+  else { n = el('div', 'glass'); const K = KINDS[kind]; n.append(el('small', '', K.i + ' ' + K.n), t || 'כאן יופיע מה שתכתוב'); n.dir = 'auto'; }
+  s.replaceChildren(n); $('clock').textContent = when !== 'now' && when !== 'none' && KINDS[kind].when && moment() ? hm(moment()) : hm(new Date());
+}
+
+function refresh() {
+  $('text').dir = $('text').value ? 'auto' : 'rtl';
+  preview();
+  const c = compose(), bad = typeof c === 'string';
+  $('say').textContent = bad ? c : '';
+  $('more').hidden = !c || bad;
+  $('queue').hidden = !queue.length && !marks.size;
+  $('queue').replaceChildren(...queue.map((q, i) => { const r = el('div', 'row'); const b = el('button', 'a', 'להסיר'); b.onclick = () => { queue.splice(i, 1); refresh(); }; r.append(el('div', 't', q[1]), b); return r; }));
+  if (marks.size) $('queue').append(el('p', 'hint', 'וגם יישלח: ' + [...marks.values()].map(m => m[1]).join(', ')));   // ticks, deletes and settings from the other tabs
+  const n = queue.length + marks.size + (c && !bad ? 1 : 0), label = n > 1 ? `לשלוח למסך (${n})` : 'לשלוח למסך';
+  $('send').textContent = label;
+  if (live) { $('send').classList.remove('show'); n && !bad ? tg.MainButton.setText(label).show() : tg.MainButton.hide(); } else $('send').classList.toggle('show', n > 0 && !bad);
+}
+$('more').onclick = () => { const c = compose(); if (!Array.isArray(c)) return; queue.push(c); $('text').value = ''; drafts[kind] = ''; if (kind === 'draw') { strokes = []; redraw(); } refresh(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+function send() {
+  const c = compose(); if (typeof c === 'string') { $('say').textContent = c; return; }
+  const a = allActions(); if (c) a.push(c[0]); if (!a.length) return;
+  const data = JSON.stringify({ a });
+  if (new TextEncoder().encode(data).length > 4096) { alertBox('זה יותר מדי לשליחה אחת. אפשר להסיר משהו ולשלוח בפעם השנייה.'); return; }
+  window.lastSent = data;
+  if (live) tg.sendData(data); else alertBox('כדי לשלוח, פותחים את האפליקציה מהכפתור ✨ בצ׳אט עם הבוט.');
+}
+const alertBox = m => { if (live && tg.showAlert) tg.showAlert(m); else $('say').textContent = m; if (!live && !$('t-new').classList.contains('on')) alert(m); };
+$('send').onclick = send; $('text').oninput = refresh;
+
+// ---------- drawing (the format must match Sketch.kt in the app) ----------
+const PAL = ['#FFFFFF', '#111111', '#FF5A5F', '#FF9F1C', '#FFD23F', '#3DDC84', '#4D8BFF', '#9B5DE5', '#FF70A6'], PALN = ['לבן', 'שחור', 'אדום', 'כתום', 'צהוב', 'ירוק', 'כחול', 'סגול', 'ורוד'];
+const BGS = ['#090B13', '#FFFFFF', '#000000'], SIZES = [3, 7, 14], W = 320, H = 240, cv = $('c'), cx = cv.getContext('2d'), K = cv.width / W;
+let strokes = [], cur = null, color = 0, size = 1, bg = 0;
+PAL.forEach((c, i) => { const b = el('button', 'sw'); b.style.background = c; b.setAttribute('aria-label', PALN[i]); b.onclick = () => { color = i; tools(); }; $('colors').append(b); });
+SIZES.forEach((s, i) => { const b = el('button', 't', ['דק', 'רגיל', 'עבה'][i]); b.onclick = () => { size = i; tools(); }; $('sizes').append(b); });
+function tools() { [...$('colors').children].forEach((b, i) => b.classList.toggle('on', i === color)); [...$('sizes').children].forEach((b, i) => b.classList.toggle('on', i === size)); }
+$('bg').onclick = () => { bg = (bg + 1) % 3; if (bg === 1 && color === 0) color = 1; if (bg !== 1 && color === 1) color = 0; tools(); redraw(); refresh(); };
+$('undo').onclick = () => { strokes.pop(); redraw(); refresh(); }; $('wipe').onclick = () => { strokes = []; redraw(); refresh(); };
+function line(s) { cx.strokeStyle = cx.fillStyle = PAL[s.c]; cx.lineWidth = SIZES[s.w] * K; cx.lineCap = cx.lineJoin = 'round'; const p = s.p; cx.beginPath();
+  if (p.length === 1) { cx.arc(p[0][0] * K, p[0][1] * K, SIZES[s.w] * K / 2, 0, 7); cx.fill(); return; }
+  cx.moveTo(p[0][0] * K, p[0][1] * K); for (let i = 1; i < p.length - 1; i++) cx.quadraticCurveTo(p[i][0] * K, p[i][1] * K, (p[i][0] + p[i + 1][0]) / 2 * K, (p[i][1] + p[i + 1][1]) / 2 * K);
+  const l = p[p.length - 1]; cx.lineTo(l[0] * K, l[1] * K); cx.stroke(); }
+function redraw() { cx.fillStyle = BGS[bg]; cx.fillRect(0, 0, cv.width, cv.height); strokes.forEach(line); if (cur) line(cur); }
+const at = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(W - 1, (e.clientX - r.left) / r.width * W)), Math.max(0, Math.min(H - 1, (e.clientY - r.top) / r.height * H))]; };
+cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (x) {} cur = { c: color, w: size, p: [at(e)] }; redraw(); };
+cv.onpointermove = e => { if (!cur) return; const p = at(e), l = cur.p[cur.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) >= 1.2) { cur.p.push(p); redraw(); } };
+cv.onpointerup = cv.onpointercancel = () => { if (cur) { strokes.push(cur); cur = null; redraw(); refresh(); } };
+function thin(p, eps) { if (p.length < 3 || eps <= 0) return p; const a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1; let m = 0, k = 0;
+  for (let i = 1; i < p.length - 1; i++) { const d = Math.abs(dy * p[i][0] - dx * p[i][1] + b[0] * a[1] - b[1] * a[0]) / len; if (d > m) { m = d; k = i; } }
+  return m <= eps ? [a, b] : thin(p.slice(0, k + 1), eps).slice(0, -1).concat(thin(p.slice(k), eps)); }
+function encode(eps) { const out = [1, bg, 0]; let n = 0;
+  for (const s of strokes) { const p = thin(s.p, eps); for (let i = 0; i < p.length && n < 255; i += 254) { const c = p.slice(Math.max(0, i - (i ? 1 : 0)), i + 254); out.push(s.c, SIZES[s.w], c.length); for (const [x, y] of c) out.push(Math.round(x * 255 / (W - 1)), Math.round(y)); n++; } }
+  out[2] = n; return out; }
+function payload(max) { for (let eps = 0; eps <= 8; eps = eps ? eps * 1.5 : .5) { const b = btoa(String.fromCharCode(...encode(eps))); if (b.length <= max) return b; } return null; }
+
+// ---------- what is waiting ----------
+function lists() {
+  const host = $('lists'); host.replaceChildren();
+  const group = (title, items, key, del, tick) => { if (!items.length) return; host.append(el('h2', '', title));
+    items.forEach(([id, t, sub]) => { const r = el('div', 'row'), k = key + id, now = marks.get(k), gone = now && now[0][0] !== 'done', done = now && now[0][0] === 'done';
+      if (gone) r.classList.add('x'); if (done) r.classList.add('v');
+      if (tick) { const b = el('button', 'tick'); b.setAttribute('aria-label', 'בוצע: ' + t); b.setAttribute('aria-pressed', !!done); b.onclick = () => { buzz(); mark(k, done ? null : ['done', id], '✓ ' + t); lists(); }; r.append(b); }
+      const d = el('div', 't', t || 'בלי טקסט'); d.dir = 'auto'; if (sub) d.append(el('small', '', sub));
+      const b = el('button', 'a', gone ? 'להחזיר' : 'למחוק'); b.setAttribute('aria-label', (gone ? 'להחזיר: ' : 'למחוק: ') + t); b.onclick = () => { buzz(); mark(k, gone ? null : del(id), '🗑 ' + t); lists(); }; r.append(d, b); host.append(r); }); };
+  const x = k => id => ['x', k, id];
+  group('🎁 מתנות', S.g.map(g => [g[0], g[2], g[1]]), 'g', x('sur'));
+  group('💬 הודעות מתוזמנות', S.sm.map(g => [g[0], g[2], g[1]]), 's', x('sch'));
+  group('⏰ תזכורות', S.r.map(g => [g[0], g[2], g[1]]), 'r', x('rem'));
+  group('📝 משימות', S.o, 'o', id => ['del', id], true);
+  group('⏳ ספירות לאחור', S.c.map(g => { const n = Math.round((new Date(g[2]) - new Date(ymd(new Date()))) / 864e5); return [g[0], g[1], n === 0 ? 'היום' : n === 1 ? 'מחר' : n < 0 ? 'עבר' : 'עוד ' + n + ' ימים']; }), 'c', x('cd'));
+  if (!host.children.length) host.append(el('p', 'hint', 'עוד לא תכננת כלום. מתנה או הודעה למחר מתחילים בלשונית "לשלוח".'));
+  if (S.jc) host.append(el('h2', '', '💌 צנצנת האהבה'), (() => { const r = el('div', 'row'), on = marks.has('jar'), b = el('button', 'a', on ? 'להחזיר' : 'לרוקן'); if (on) r.classList.add('x');
+    b.onclick = () => { buzz(); mark('jar', on ? null : ['jar_clear'], '🗑 צנצנת'); lists(); }; r.append(el('div', 't', S.jc === 1 ? 'פתק אחד בצנצנת' : `${S.jc} פתקים בצנצנת`), b); return r; })());
+}
+
+// ---------- the display ----------
+function toggle(host, words, key, on, act) { const r = el('div', 'row'), b = el('button', 'sw2' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!on); b.setAttribute('aria-label', words);
+  b.onclick = () => { buzz(); const v = b.classList.toggle('on'); b.setAttribute('aria-checked', v); mark(key, v === !!on ? null : act(v), words); }; r.append(el('div', 't', words), b); $(host).append(r); }
+function choose(host, words, key, opts, cur, act) { const r = el('div', 'row'), s = el('select'); s.setAttribute('aria-label', words); if (!opts.some(o => String(o[0]) === String(cur))) opts.push([cur, String(cur)]);
+  opts.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.append(o); }); s.value = cur; s.onchange = () => mark(key, s.value === String(cur) ? null : act(s.value), words); r.append(el('div', 't', words), s); $(host).append(r); return s; }
+$('info').textContent = S.v ? (S.ai ? '🍦 הגלידה: ' + S.ai : '') : 'נפתח בלי חיבור לבוט, אז אלה ערכים לדוגמה.';
+choose('s-pics', 'מה מתנגן', 'alb', [['*', 'כל התמונות'], ...S.al.map(a => [a[0], (a[0] === 'favourites' ? '❤️ מועדפים' : a[1]) + ` (${a[2]})`])], S.ha || '*', v => ['slides', v]);
+let sec = S.ss, shuf = !!S.sh; const opt = () => mark('opt', sec === S.ss && shuf === !!S.sh ? null : ['slideopt', sec, shuf ? 1 : 0], 'מצגת');
+{ const s = choose('s-pics', 'כמה זמן כל תמונה', '-', [[5, '5 שניות'], [10, '10 שניות'], [15, '15 שניות'], [30, '30 שניות'], [60, 'דקה']], S.ss, () => null); s.onchange = () => { sec = +s.value; opt(); };
+  toggle('s-pics', 'סדר אקראי', '-', shuf, () => null); $('s-pics').lastChild.querySelector('button').onclick = e => { shuf = e.currentTarget.classList.toggle('on'); e.currentTarget.setAttribute('aria-checked', shuf); opt(); }; }
+choose('s-pics', 'סידור', 'pl', [['mix', 'פעם קולאז׳, פעם אחת'], ['collage', 'קולאז׳'], ['single', 'תמונה אחת']], S.pl, v => ['cmd', '/collage ' + ({ mix: 'mix', collage: 'on', single: 'off' })[v]]);
+toggle('s-pics', 'קול בסרטונים', 'snd', S.fl[0], v => ['cmd', '/sound ' + (v ? 'on' : 'off')]);
+{ let [on, a, b, dark] = S.nt; const act = () => mark('night', on === S.nt[0] && a === S.nt[1] && b === S.nt[2] && dark === S.nt[3] ? null : ['cmd', on ? `/night ${a} ${b} ${dark ? 'dark' : 'dim'}` : '/night off'], 'לילה');
+  const hrs = Array.from({ length: 24 }, (_, i) => [i, pad(i) + ':00']), sw = (w, v, f) => { toggle('s-night', w, '-', v, () => null); $('s-night').lastChild.querySelector('button').onclick = e => { const x = e.currentTarget.classList.toggle('on'); e.currentTarget.setAttribute('aria-checked', x); f(x ? 1 : 0); act(); }; };
+  sw('מצב לילה', on, v => on = v);
+  const s1 = choose('s-night', 'מתחיל ב', '-', hrs.slice(), a, () => null), s2 = choose('s-night', 'נגמר ב', '-', hrs.slice(), b, () => null);
+  s1.onchange = () => { if (+s1.value === b) s1.value = a; a = +s1.value; act(); }; s2.onchange = () => { if (+s2.value === a) s2.value = b; b = +s2.value; act(); };
+  sw('מסך כבוי בלילה', dark, v => dark = v);
+  const l = el('p', 'label'), r = el('input'); r.type = 'range'; r.min = 5; r.max = 100; r.step = 5; r.value = S.br; r.setAttribute('aria-label', 'בהירות'); const say = () => l.textContent = 'בהירות ביום: ' + r.value + '%'; say(); r.oninput = () => { say(); mark('br', +r.value === S.br ? null : ['bright', +r.value], 'בהירות'); }; $('s-night').append(l, r); }
+toggle('s-more', 'הכלב מבקר במסך', 'dog', S.fl[1], v => ['cmd', '/dog ' + (v ? 'on' : 'off')]); toggle('s-more', 'גם החתול', 'cat', S.fl[2], v => ['cmd', '/cat ' + (v ? 'on' : 'off')]);
+toggle('s-more', 'שאלת היום', 'dq', S.fl[3], v => ['cmd', '/question ' + (v ? 'on' : 'off')]); toggle('s-more', 'לבבות שלה מגיעים אליי', 'hrt', S.h, v => ['hearts', v ? 1 : 0]);
+$('name').value = S.n; $('name').oninput = () => mark('name', $('name').value.trim() && $('name').value.trim() !== S.n ? ['name', $('name').value.trim()] : null, 'שם');
+$('boot').value = S.b; $('boot').oninput = () => mark('boot', $('boot').value.trim() !== S.b ? ['boot', $('boot').value.trim()] : null, 'הודעת פתיחה');
+
+// ---------- Spotify: sign-in with PKCE, no secret anywhere; the display talks to Spotify itself afterwards ----------
+const REDIR = location.origin + location.pathname, b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+$('spCid').value = localStorage.getItem('spCid') || ''; $('spRedir').textContent = REDIR; const spSay = m => $('spState').textContent = m;
+spSay(S.sp ? 'מחובר.' : 'לא מחובר.'); $('spOff').hidden = !S.sp; $('spSetup').hidden = !!S.sp; if (S.sp) $('spConnect').textContent = 'לחבר מחדש';
+$('spConnect').onclick = async () => { $('spSetup').hidden = false; const cid = $('spCid').value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { spSay('צריך להדביק Client ID: ‏32 אותיות ומספרים.'); $('spCid').focus(); return; }
+  const ver = b64(crypto.getRandomValues(new Uint8Array(48))), st = b64(crypto.getRandomValues(new Uint8Array(12)));
+  for (const [k, v] of [['spCid', cid], ['spVer', ver], ['spSt', st], ['spHash', location.hash]]) localStorage.setItem(k, v);
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ response_type: 'code', client_id: cid, scope: 'user-read-playback-state user-modify-playback-state user-read-currently-playing', redirect_uri: REDIR,
+    code_challenge_method: 'S256', code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver))), state: st }); };
+$('spOff').onclick = () => { const on = !marks.has('sp'); mark('sp', on ? ['sp_off'] : null, 'Spotify'); $('spOff').classList.toggle('on', on); spSay(on ? 'ינותק אחרי השליחה.' : 'מחובר.'); };
+(async () => { const q = new URLSearchParams(location.search); if (!q.has('code') && !q.has('error')) return;
+  history.replaceState(null, '', location.pathname + location.hash); tab('set');
+  if (q.get('error')) return spSay('החיבור ל-Spotify בוטל.');
+  if (q.get('state') !== localStorage.getItem('spSt')) return spSay('החיבור פג. אפשר ללחוץ שוב על לחבר.');
+  spSay('מסיים את החיבור…'); const cid = localStorage.getItem('spCid') || '';
+  try { const j = await (await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIR, client_id: cid, code_verifier: localStorage.getItem('spVer') || '' }) })).json();
+    localStorage.removeItem('spVer'); localStorage.removeItem('spSt'); if (!j.refresh_token) throw new Error(j.error_description || j.error || '');
+    mark('sp', ['sp', j.refresh_token, cid], 'Spotify');
+    if (live) { spSay('מחובר. שולח למסך…'); setTimeout(send, 300); } else { spSay('החיבור הצליח, אבל החלון הזה לא מגיע לבוט. מעתיקים את הקוד ומדביקים בצ׳אט.'); $('spCopy').hidden = false; $('spCopy').onclick = async () => { try { await navigator.clipboard.writeText('/spotify ' + cid + ':' + j.refresh_token); $('spCopy').textContent = 'הועתק'; } catch (e) { spSay('ההעתקה לא הצליחה.'); } }; }
+  } catch (e) { spSay('החיבור לא הצליח. ' + e.message); } })();
+
+// ---------- start ----------
+function tab(t) { document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-current', b.dataset.t === t ? 'page' : 'false'); }); document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t)); window.scrollTo(0, 0); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { buzz(); tab(b.dataset.t); });
+Object.entries(KINDS).forEach(([k, v]) => { const b = el('button'); b.append(el('b', '', v.i), v.n); b.onclick = () => { buzz(); setKind(k); [...$('kinds').children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; $('kinds').append(b); });
+buildGift(); tools(); redraw(); lists(); $('kinds').children[0].click();
+setInterval(preview, 20000);
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#1d0d18'); tg.setBackgroundColor('#1d0d18'); tg.setBottomBarColor && tg.setBottomBarColor('#1d0d18'); tg.MainButton.setParams({ color: '#f0a24b', text_color: '#2b1303' }); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} if (live) tg.MainButton.onClick(send); }
+</script>
+</body>
+</html>
