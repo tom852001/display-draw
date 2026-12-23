@@ -71,8 +71,9 @@ input[type=range]{width:100%;accent-color:var(--waffle);height:34px}
 .foot>div{max-width:560px;margin:0 auto}
 #send{display:none;width:100%;min-height:50px;border-radius:14px;background:var(--waffle);color:var(--waffle-ink);font-weight:700;font-size:17px;margin-bottom:6px}
 #send.show{display:block}
-nav{display:grid;grid-template-columns:repeat(3,1fr)}
-nav button{min-height:46px;color:var(--soft);font-size:15px;border-radius:12px}nav .on{color:var(--ink);font-weight:700;background:var(--raised)}
+.add{display:flex;gap:8px;margin-top:10px}.add input{flex:1;min-width:0}.add button{border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:46px;flex:none}
+nav{display:grid;grid-template-columns:auto auto 1fr auto;gap:2px}
+nav button{min-height:46px;color:var(--soft);font-size:14.5px;padding:0 9px;white-space:nowrap;border-radius:12px}nav .on{color:var(--ink);font-weight:700;background:var(--raised)}
 #say{color:var(--gone);font-size:14px;min-height:20px;margin:6px 0 0}
 @media(max-width:350px){.kinds button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -104,6 +105,21 @@ nav button{min-height:46px;color:var(--soft);font-size:15px;border-radius:12px}n
   <div id="lists"></div>
 </section>
 
+<section class="tab" id="t-fun">
+  <h1>מתכונים ומשחק</h1><p class="hint" id="oldVer" hidden>החלק הזה עובד אחרי שהמסך מתעדכן לגרסה 1.52.</p>
+  <h2>🍳 המתכונים שלה</h2><div id="f-rec"></div>
+  <div class="add"><input type="text" id="recIn" placeholder="קישור לרילס, או מתכון" maxlength="1200"><button data-add="rec">להוסיף</button></div>
+  <h2>🛒 קניות</h2><div id="f-shop"></div>
+  <div class="add"><input type="text" id="shopIn" placeholder="חלב, ביצים, קמח" maxlength="200"><button data-add="shop">להוסיף</button></div>
+  <h2>🎟 כרטיס הגירוד</h2><p class="hint" id="lotNow"></p><div id="f-lot"></div>
+  <p class="label">מספרי המזל שלכם, עד שלושה (ריק = הגרלה)</p><input type="text" id="lotNum" inputmode="numeric" dir="ltr" maxlength="10" placeholder="14 7 22">
+  <div id="f-owed"></div>
+  <h2>💐 פרסים אמיתיים</h2><p class="hint">מה שהיא יכולה לזכות בו ואתה מארגן.</p><div id="f-real"></div>
+  <div class="add"><input type="text" id="realIn" placeholder="🍣 ארוחת סושי" maxlength="60"><button data-add="real">להוסיף</button></div>
+  <h2>😘 פרסים קטנים</h2><div id="f-small"></div>
+  <div class="add"><input type="text" id="smallIn" placeholder="💆 מסאז׳ בכתפיים" maxlength="60"><button data-add="small">להוסיף</button></div>
+</section>
+
 <section class="tab" id="t-set">
   <h1>המסך</h1><p class="hint" id="info"></p>
   <h2>תמונות</h2><div id="s-pics"></div>
@@ -120,7 +136,7 @@ nav button{min-height:46px;color:var(--soft);font-size:15px;border-radius:12px}n
 </section>
 </main>
 <div class="foot"><div><button id="send"></button>
-<nav><button data-t="new" class="on">לשלוח</button><button data-t="list">מה מחכה</button><button data-t="set">המסך</button></nav></div></div>
+<nav><button data-t="new" class="on">לשלוח</button><button data-t="list">מה מחכה</button><button data-t="fun">מתכונים ומשחק</button><button data-t="set">המסך</button></nav></div></div>
 
 <script>
 'use strict';
@@ -130,7 +146,7 @@ nav button{min-height:46px;color:var(--soft);font-size:15px;border-radius:12px}n
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // The bot puts what is on the display into the address (#s=base64url JSON) each time it sends its keyboard.
-const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: '*', h: 1, br: 80, o: [], f: [], c: [], al: [], ss: 15, sh: 0, r: [], g: [], nt: [1, 23, 6, 0], pl: 'mix', fl: [0, 1, 1, 1], ai: '' }, (() => {
+const S = Object.assign({ v: 0, n: '', b: '', mn: '', jc: 0, sm: [], sp: 0, ha: '*', h: 1, br: 80, o: [], f: [], c: [], al: [], ss: 15, sh: 0, r: [], g: [], nt: [1, 23, 6, 0], pl: 'mix', fl: [0, 1, 1, 1], ai: '', pq: 0, lt: [1, 2, 0, ''], ln: '', lw: [], lp: [], rc: [], sl: [] }, (() => {
   try { const m = location.hash.match(/s=([A-Za-z0-9_-]+)/); if (!m) return {};
     const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), c => c.charCodeAt(0)))); } catch (e) { return {}; } })());
@@ -304,6 +320,24 @@ function lists() {
     b.onclick = () => { buzz(); mark('jar', on ? null : ['jar_clear'], '🗑 צנצנת'); lists(); }; r.append(el('div', 't', S.jc === 1 ? 'פתק אחד בצנצנת' : `${S.jc} פתקים בצנצנת`), b); return r; })());
 }
 
+// ---------- recipes, shopping and the scratch card ----------
+function fun() {
+  const rows = (host, items, key, act, words, undo, off) => { $(host).replaceChildren(...(items.length ? items.map(([id, t, sub]) => { const k = key + id, on = marks.has(k), r = el('div', 'row' + (on ? ' ' + off : '')), d = el('div', 't', t); d.dir = 'auto'; if (sub) d.append(el('small', '', sub));
+    const b = el('button', 'a', on ? undo : words); b.setAttribute('aria-label', (on ? undo : words) + ': ' + t); b.onclick = () => { buzz(); mark(k, on ? null : act(id), (off === 'v' ? '✓ ' : '🗑 ') + t); fun(); }; r.append(d, b); return r; }) : [el('p', 'hint', 'אין כאן כלום עדיין.')])); };
+  // A recipe: open it on her screen, or delete it. One recipe opens at a time.
+  $('f-rec').replaceChildren(...(S.rc.length ? S.rc.map(([id, t]) => { const gone = marks.has('rcp' + id), up = (marks.get('open') || [[]])[0][1] === '/recipe open ' + id, r = el('div', 'row' + (gone ? ' x' : up ? ' v' : '')), d = el('div', 't', t); d.dir = 'auto';
+    const o = el('button', 'a', up ? 'לא לפתוח' : 'לפתוח במסך'); o.hidden = gone; o.onclick = () => { buzz(); mark('open', up ? null : ['cmd', '/recipe open ' + id], '🍳 ' + t); fun(); };
+    const b = el('button', 'a', gone ? 'להחזיר' : 'למחוק'); b.setAttribute('aria-label', b.textContent + ': ' + t); b.onclick = () => { buzz(); if (up) marks.delete('open'); mark('rcp' + id, gone ? null : ['x', 'rcp', id], '🗑 ' + t); fun(); }; r.append(d, o, b); return r; }) : [el('p', 'hint', 'עוד אין מתכונים.')]));
+  rows('f-shop', S.sl, 'shp', id => ['x', 'shop', id], 'להוריד', 'להחזיר', 'x');
+  rows('f-real', S.lp.filter(p => p[2]).map(p => p.slice(0, 2)), 'lpr', id => ['x', 'lotr', id], 'למחוק', 'להחזיר', 'x');
+  rows('f-small', S.lp.filter(p => !p[2]).map(p => p.slice(0, 2)), 'lps', id => ['x', 'lots', id], 'למחוק', 'להחזיר', 'x');
+  if (S.lw.length) { rows('f-owed', S.lw.map(w => [w[0], w[1], 'זכתה ב-' + w[2]]), 'lw', id => ['x', 'lotw', id], 'נתתי לה', 'עוד לא', 'v'); $('f-owed').prepend(el('h2', '', '🏆 מה מגיע לה')); }
+}
+const ADDS = { rec: ['recIn', '/recipe ', '🍳 מתכון: '], shop: ['shopIn', '/shop ', '🛒 '], real: ['realIn', '/prize ', '💐 פרס: '], small: ['smallIn', '/smallprize ', '😘 פרס: '] };
+document.querySelectorAll('[data-add]').forEach(b => { const [id, cmd, words] = ADDS[b.dataset.add];
+  const add = () => { const t = $(id).value.trim(); if (!t) { $(id).focus(); return; } buzz(); queue.push([['cmd', cmd + t], words + t.slice(0, 40)]); $(id).value = ''; b.textContent = 'נוסף'; setTimeout(() => b.textContent = 'להוסיף', 1200); refresh(); };
+  b.onclick = add; $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; });
+
 // ---------- the display ----------
 function toggle(host, words, key, on, act) { const r = el('div', 'row'), b = el('button', 'sw2' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!on); b.setAttribute('aria-label', words);
   b.onclick = () => { buzz(); const v = b.classList.toggle('on'); b.setAttribute('aria-checked', v); mark(key, v === !!on ? null : act(v), words); }; r.append(el('div', 't', words), b); $(host).append(r); }
@@ -324,7 +358,12 @@ toggle('s-pics', 'קול בסרטונים', 'snd', S.fl[0], v => ['cmd', '/sound
   sw('מסך כבוי בלילה', dark, v => dark = v);
   const l = el('p', 'label'), r = el('input'); r.type = 'range'; r.min = 5; r.max = 100; r.step = 5; r.value = S.br; r.setAttribute('aria-label', 'בהירות'); const say = () => l.textContent = 'בהירות ביום: ' + r.value + '%'; say(); r.oninput = () => { say(); mark('br', +r.value === S.br ? null : ['bright', +r.value], 'בהירות'); }; $('s-night').append(l, r); }
 toggle('s-more', 'הכלב מבקר במסך', 'dog', S.fl[1], v => ['cmd', '/dog ' + (v ? 'on' : 'off')]); toggle('s-more', 'גם החתול', 'cat', S.fl[2], v => ['cmd', '/cat ' + (v ? 'on' : 'off')]);
-toggle('s-more', 'שאלת היום', 'dq', S.fl[3], v => ['cmd', '/question ' + (v ? 'on' : 'off')]); toggle('s-more', 'לבבות שלה מגיעים אליי', 'hrt', S.h, v => ['hearts', v ? 1 : 0]);
+toggle('s-more', 'חיות שקטות', 'pq', S.pq, v => ['cmd', '/petsquiet ' + (v ? 'on' : 'off')]); toggle('s-more', 'שאלת היום', 'dq', S.fl[3], v => ['cmd', '/question ' + (v ? 'on' : 'off')]); toggle('s-more', 'לבבות שלה מגיעים אליי', 'hrt', S.h, v => ['hearts', v ? 1 : 0]);
+toggle('f-lot', 'המשחק פועל', 'lon', S.lt[0], v => ['cmd', '/lotto ' + (v ? 'on' : 'off')]);
+choose('f-lot', 'פרסים אמיתיים בחודש', 'lcap', [[0, 'בלי'], [1, 'עד 1'], [2, 'עד 2'], [3, 'עד 3'], [5, 'עד 5'], [8, 'עד 8']], S.lt[1], v => ['cmd', '/lotto ' + v]);
+$('lotNow').textContent = (!S.lt[0] ? 'כבוי, והיא לא רואה אותו.' : S.lt[3] ? 'היום זכתה ב' + S.lt[3] + '.' : 'היום עוד לא גירדה.') + (S.lt[2] ? ` פרסים אמיתיים החודש: ${S.lt[2]}.` : '');
+$('lotNum').value = S.ln; $('lotNum').oninput = () => { const n = ($('lotNum').value.match(/\d+/g) || []).filter(x => +x >= 1 && +x <= 99).slice(0, 3).join(' '); mark('lnum', n === S.ln ? null : ['cmd', '/luckynumbers ' + (n || 'off')], 'מספרי המזל'); };
+$('oldVer').hidden = !S.v || S.v >= 152;
 $('name').value = S.n; $('name').oninput = () => mark('name', $('name').value.trim() && $('name').value.trim() !== S.n ? ['name', $('name').value.trim()] : null, 'שם');
 $('boot').value = S.b; $('boot').oninput = () => mark('boot', $('boot').value.trim() !== S.b ? ['boot', $('boot').value.trim()] : null, 'הודעת פתיחה');
 
@@ -357,7 +396,7 @@ $('spOff').onclick = () => { const on = !marks.has('sp'); mark('sp', on ? ['sp_o
 function tab(t) { document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-current', b.dataset.t === t ? 'page' : 'false'); }); document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t)); window.scrollTo(0, 0); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { buzz(); tab(b.dataset.t); });
 Object.entries(KINDS).forEach(([k, v]) => { const b = el('button'); b.append(el('b', '', v.i), v.n); b.onclick = () => { buzz(); setKind(k); [...$('kinds').children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; $('kinds').append(b); });
-buildGift(); tools(); redraw(); lists(); $('kinds').children[0].click();
+buildGift(); tools(); redraw(); lists(); fun(); $('kinds').children[0].click();
 setInterval(preview, 20000);
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#1d0d18'); tg.setBackgroundColor('#1d0d18'); tg.setBottomBarColor && tg.setBottomBarColor('#1d0d18'); tg.MainButton.setParams({ color: '#f0a24b', text_color: '#2b1303' }); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} if (live) tg.MainButton.onClick(send); }
 </script>
