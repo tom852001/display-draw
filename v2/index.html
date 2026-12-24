@@ -338,8 +338,9 @@ function refresh() {
   const c = compose(), bad = typeof c === 'string', here = $('t-new').classList.contains('on');
   $('say').textContent = bad ? c : '';
   $('more').hidden = !c || bad;
-  $('queue').hidden = !queue.length && !marks.size;
+  $('queue').hidden = !queue.length && !marks.size && !(c && !bad && !here);
   $('queue').replaceChildren(el('p', 'hint', 'מחכה לשליחה:'), ...queue.map((q, i) => { const r = el('div', 'row'); const b = el('button', 'a', 'להסיר'); b.setAttribute('aria-label', 'להסיר: ' + plain(q[1])); b.onclick = () => { queue.splice(i, 1); saved(); refresh(); steps(); }; r.append(el('div', 't', q[1]), b); return r; }));
+  if (c && !bad && !here) $('queue').append(el('p', 'hint', 'וגם מה שכתבת ב״לשלוח״: ' + plain(c[1])));
   if (marks.size) $('queue').append(el('p', 'hint', (queue.length ? 'וגם: ' : '') + [...marks.values()].map(m => m[1]).join(', ')));   // ticks, deletes and settings
   const n = queue.length + marks.size + (c && !bad ? 1 : 0), label = n > 1 ? `לשלוח למסך (${n})` : 'לשלוח למסך', ok = n > 0 && !(bad && here);
   $('send').textContent = label;
@@ -348,12 +349,14 @@ function refresh() {
 $('more').onclick = () => { const c = compose(); if (!Array.isArray(c) || !add(...c)) return; $('text').value = ''; drafts[kind] = ''; if (kind === 'draw') { strokes = []; redraw(); } refresh(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 /** Sends all of it. [open] = the page of the chat that opens after. */
 function send(open) {
-  const c = compose(), a = allActions(); if (typeof c === 'string') { if ($('t-new').classList.contains('on')) { $('say').textContent = c; return; } } else if (c) a.push(c[0]);
-  if (typeof open === 'string') a.push(['go', open]); if (!a.length) return;
+  const go = typeof open === 'string', c = go ? null : compose(), a = allActions(); if (typeof c === 'string') { if ($('t-new').classList.contains('on')) { $('say').textContent = c; return; } } else if (c) a.push(c[0]);
+  // On the way to the chat, what is half written stays here as a draft and isn't sent.
+  if (go) { a.push(['go', open]); draft(); } if (!a.length) return;
   if (weigh(a) > MOST) { alertBox('זה יותר מדי לשליחה אחת. אפשר להסיר משהו ולשלוח בפעם השנייה.'); return; }
   window.lastSent = JSON.stringify({ a });
   if (live) { localStorage.removeItem('mini'); tg.sendData(lastSent); } else alertBox('מכאן אי אפשר לשלוח. סוגרים, ובצ׳אט לוחצים על הכפתור הגדול ״✨ אפליקציה״ שמתחת לשורת הכתיבה.');
 }
+const draft = () => { try { const t = $('text').value.trim(); t ? localStorage.setItem('miniDraft', JSON.stringify([Date.now(), kind, t])) : localStorage.removeItem('miniDraft'); } catch (e) {} };
 const alertBox = m => { if (live && tg.showAlert) tg.showAlert(m); else if ($('t-new').classList.contains('on')) $('say').textContent = m; else alert(m); };
 $('send').onclick = () => send(); $('text').oninput = refresh;
 
@@ -589,6 +592,7 @@ function dress() { const dark = tg && tg.platform !== 'unknown' ? tg.colorScheme
   if (tg) try { const top = dark ? '#1C2454' : '#7CCBF5', bar = dark ? '#2A264B' : '#FFF7E6'; tg.setHeaderColor(top); tg.setBackgroundColor(dark ? '#4A4A8F' : '#D9F3FF'); tg.setBottomBarColor && tg.setBottomBarColor(bar); tg.MainButton.setParams({ color: '#FF5C8A', text_color: '#ffffff' }); } catch (e) {} }
 dress(); if (tg) try { tg.ready(); tg.expand(); tg.onEvent('themeChanged', dress); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); if (live) tg.MainButton.onClick(() => send()); } catch (e) {}
 buildGift(); tools(); redraw(); lists(); fun(); heads(); steps(); shelf(); $('kinds').children[0].click();
+try { const [t, k, w] = JSON.parse(localStorage.getItem('miniDraft') || '[0]'); localStorage.removeItem('miniDraft'); if (Date.now() - t < 2 * 864e5 && KINDS[k]) { $('kinds').children[Object.keys(KINDS).indexOf(k)].click(); $('text').value = w; refresh(); } } catch (e) {}
 setInterval(preview, 20000);
 </script>
 </body>
